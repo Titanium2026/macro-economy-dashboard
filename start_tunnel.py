@@ -31,6 +31,7 @@ NGROK_API = "http://127.0.0.1:4040/api/tunnels"
 LOG_FILE = os.path.join(PROJECT_DIR, "tunnel.log")
 
 PROCS = []
+_LOG_FDS = []
 
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 POPEN_KW = {"creationflags": CREATE_NO_WINDOW} if os.name == "nt" else {}
@@ -68,10 +69,14 @@ def find_ngrok():
 
 def start_server(port):
     print(f">>> 启动本地服务器 server.py (端口 {port}) ...")
+    lf = open(LOG_FILE, "a", encoding="utf-8")
+    _LOG_FDS.append(lf)
     proc = subprocess.Popen(
         [PYTHON, "server.py"],
         cwd=PROJECT_DIR,
-        env={**os.environ, "PORT": str(port)},
+        env={**os.environ, "PORT": str(port), "PYTHONUNBUFFERED": "1"},
+        stdout=lf,
+        stderr=subprocess.STDOUT,
         **POPEN_KW,
     )
     PROCS.append(proc)
