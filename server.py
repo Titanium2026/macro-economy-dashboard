@@ -11,7 +11,9 @@ import socketserver
 import json
 import os
 import glob
+import subprocess
 import datetime
+import time
 import urllib.parse
 
 import openpyxl
@@ -21,6 +23,8 @@ from update_data import run_update
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "Data.json")
 PORT = int(os.environ.get("PORT", "8899"))
+REMOTE = "origin"
+BRANCH = "main"
 
 # ============ 指标组：原始字段 → 百分位字段 → 因子字段 → 因子6m字段 ============
 GROUPS = [
@@ -123,11 +127,37 @@ def recompute(data):
         row["信心因子"] = avg_6m(money_factors, i)
 
 
+def push_data_if_changed():
+    """若 Data.json 有变更则提交并推送到 GitHub，让线上看板同步。"""
+    try:
+        r = subprocess.run(["git", "status", "--porcelain", "Data.json"],
+                           cwd=BASE_DIR, capture_output=True, text=True)
+        if not r.stdout.strip():
+            return False
+        msg = f"chore(data): online update {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}"
+        subprocess.run(["git", "add", "Data.json"], cwd=BASE_DIR, check=True,
+                       capture_output=True, text=True)
+        subprocess.run(["git", "commit", "-m", msg], cwd=BASE_DIR, check=True,
+                       capture_output=True, text=True)
+        for attempt in range(1, 4):
+            pr = subprocess.run(["git", "push", REMOTE, BRANCH],
+                                cwd=BASE_DIR, capture_output=True, text=True)
+            if pr.returncode == 0:
+                return True
+            time.sleep(3)
+        return False
+    except Exception as e:
+        print(f"[server] push warning: {e}")
+        return False
+
+
 def do_monthly_update():
     result = run_update(save_excel=False)
+    pushed = push_data_if_changed()
     return {
         "ok": True,
         "msg": "数据已从 Excel 底稿重新读取并计算完成",
+        "pushed": pushed,
         **result,
     }
 
