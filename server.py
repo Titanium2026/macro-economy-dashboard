@@ -252,6 +252,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        print(f"[server] OPTIONS preflight origin={self.headers.get('Origin')} allowed={self._allowed_origin()} host={self.headers.get('Host')}")
         self.send_response(204)
         self.end_headers()
 

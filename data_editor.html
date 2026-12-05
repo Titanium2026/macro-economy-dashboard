@@ -1343,8 +1343,8 @@
             if (btn) btn.disabled = true;
             showLoading(true);
             let key = getTunnelKey();
+            let resp;
             try {
-                let resp;
                 for (let attempt = 0; attempt < 2; attempt++) {
                     if (!key) { showLoading(false); showToast('已取消：未输入口令', 'warning'); return; }
                     resp = await fetch(apiBase + '/api/monthly-update', {
@@ -1358,7 +1358,11 @@
                     }
                     break;
                 }
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                if (!resp.ok) {
+                    let detail = 'HTTP ' + resp.status;
+                    try { const j = await resp.json(); if (j && j.msg) detail = j.msg; } catch (_) {}
+                    throw new Error(detail);
+                }
                 const result = await resp.json();
                 if (result.ok) {
                     let msg = `✅ 数据更新完成！`;
@@ -1374,7 +1378,16 @@
             } catch (e) {
                 showLoading(false);
                 const local = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-                showToast(local ? '无法连接本地服务，请确认 server.py 已启动' : '无法连接本地隧道，请确认电脑上 start_tunnel.bat 窗口仍开着', 'error');
+                const raw = e && e.message ? e.message : String(e);
+                if (resp) {
+                    if (resp.status === 401) showToast('口令错误，请重新输入：' + raw, 'error');
+                    else if (resp.status === 429) showToast('调用过于频繁，请 1 分钟后再试', 'warning');
+                    else showToast('更新失败：' + raw, 'error');
+                } else {
+                    showToast(local
+                        ? ('无法连接本地服务（' + raw + '），请确认 server.py 已启动')
+                        : ('无法连接本地隧道（' + raw + '）。请确认电脑已开机且隧道在运行；如仍失败请按 F12 打开控制台查看是否被跨域拦截'), 'error');
+                }
             } finally {
                 if (btn) btn.disabled = false;
             }
