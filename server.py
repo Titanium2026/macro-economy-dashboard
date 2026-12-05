@@ -11,6 +11,7 @@ import socketserver
 import json
 import os
 import glob
+import secrets
 import subprocess
 import datetime
 import time
@@ -25,6 +26,21 @@ DATA_PATH = os.path.join(BASE_DIR, "Data.json")
 PORT = int(os.environ.get("PORT", "8899"))
 REMOTE = "origin"
 BRANCH = "main"
+AUTH_FILE = os.path.join(BASE_DIR, "tunnel_auth.json")
+KEY_HEADER = "X-Tunnel-Key"
+
+# 允许跨域的来源（线上 Pages + 本地回环）；file:// 打开时 Origin 为 null
+ALLOWED_ORIGINS = {
+    "https://titanium2026.github.io",
+    "http://127.0.0.1:8899",
+    "http://localhost:8899",
+    "null",
+}
+
+# 频率限制：窗口内最多调用次数
+RATE_WINDOW_SEC = 60
+RATE_MAX_CALLS = 5
+_call_times = []
 
 # ============ 指标组：原始字段 → 百分位字段 → 因子字段 → 因子6m字段 ============
 GROUPS = [
@@ -127,6 +143,48 @@ def recompute(data):
         row["信心因子"] = avg_6m(money_factors, i)
 
 
+def load_auth_key():
+    """读取本地口令；不存在则生成一个随机口令并写入配置文件（不入库）。"""
+    if os.path.isfile(AUTH_FILE):
+        try:
+            with open(AUTH_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            key = str(data.get("key", "")).strip()
+            if key:
+                return key
+        except Exception:
+            pass
+    key = secrets.token_urlsafe(16)
+    try:
+        with open(AUTH_FILE, "w", encoding="utf-8") as f:
+            json.dump({"key": key}, f, ensure_ascii=False, indent=2)
+        print(f"[auth] 已生成新口令，写入 {AUTH_FILE}")
+    except Exception as e:
+        print(f"[auth] 写入口令文件失败：{e}")
+    return key
+
+
+AUTH_KEY = load_auth_key()
+
+
+def is_tunnel_side(handler):
+    """判断请求是否来自公网隧道（非本地回环）。"""
+    host = (handler.headers.get("Host") or "").lower()
+    if host.startswith("127.0.0.1") or host.startswith("localhost"):
+        return False
+    return True
+
+
+def rate_limited():
+    """简单频率限制：返回 True 表示超限应拒绝。"""
+    now = time.time()
+    _call_times[:] = [t for t in _call_times if now - t < RATE_WINDOW_SEC]
+    if len(_call_times) >= RATE_MAX_CALLS:
+        return True
+    _call_times.append(now)
+    return False
+
+
 def push_data_if_changed():
     """若 Data.json 有变更则提交并推送到 GitHub，让线上看板同步。"""
     try:
@@ -166,34 +224,67 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
 
+    def _allowed_origin(self):
+        origin = self.headers.get("Origin")
+        if origin in ALLOWED_ORIGINS:
+            return origin
+        return None
+
     def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, ngrok-skip-browser-warning")
-        self.send_header("Access-Control-Max-Age", "86400")
+        origin = self._allowed_origin()
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header(
+                "Access-Control-Allow-Headers",
+                "Content-Type, ngrok-skip-browser-warning, X-Tunnel-Key",
+            )
+            self.send_header("Access-Control-Max-Age", "86400")
+            self.send_header("Vary", "Origin")
         super().end_headers()
+
+    def _send_json(self, status, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_OPTIONS(self):
         self.send_response(204)
         self.end_headers()
 
+    def do_GET(self):
+        # 公网隧道侧只允许 /api/*，禁止下载源码/数据/列目录
+        if is_tunnel_side(self):
+            self._send_json(403, {"ok": False, "msg": "forbidden"})
+            return
+        super().do_GET()
+
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/monthly-update":
-            try:
-                result = do_monthly_update()
-            except Exception as e:
-                result = {"ok": False, "msg": f"更新异常：{e}"}
-            body = json.dumps(result, ensure_ascii=False).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
-            self.send_response(404)
-            self.end_headers()
-            self.wfile.write(b'{"ok":false,"msg":"not found"}')
+        if parsed.path != "/api/monthly-update":
+            self._send_json(404, {"ok": False, "msg": "not found"})
+            return
+
+        # 鉴权：校验口令头
+        provided = (self.headers.get(KEY_HEADER) or "").strip()
+        if not AUTH_KEY or provided != AUTH_KEY:
+            print(f"[server] 鉴权失败，来源={self._allowed_origin()} host={self.headers.get('Host')}")
+            self._send_json(401, {"ok": False, "msg": "未授权：口令错误"})
+            return
+
+        # 频率限制
+        if rate_limited():
+            self._send_json(429, {"ok": False, "msg": "调用过于频繁，请稍后再试"})
+            return
+
+        try:
+            result = do_monthly_update()
+        except Exception as e:
+            result = {"ok": False, "msg": f"更新异常：{e}"}
+        self._send_json(200, result)
 
     def log_message(self, fmt, *args):
         print("[server]", fmt % args)

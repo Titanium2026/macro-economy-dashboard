@@ -1314,6 +1314,19 @@
             return cachedTunnelBase || '';
         }
 
+        // 隧道访问口令：存 localStorage，首次或失效时弹框输入
+        function getTunnelKey(forcePrompt) {
+            const STORE_KEY = 'macro_tunnel_key';
+            let key = localStorage.getItem(STORE_KEY) || '';
+            if (!key || forcePrompt) {
+                const input = prompt(forcePrompt ? '口令错误，请重新输入隧道访问口令：' : '请输入隧道访问口令（仅保存在本机浏览器）：');
+                if (input === null) return '';
+                key = input.trim();
+                if (key) localStorage.setItem(STORE_KEY, key);
+            }
+            return key;
+        }
+
         // 自动更新月度数据：调用本地后端从宏观报告最新表格采集上个月数据
         async function autoUpdateMonthly() {
             if (rawData.length === 0) {
@@ -1329,11 +1342,22 @@
             const btn = document.querySelector('button[onclick="autoUpdateMonthly()"]');
             if (btn) btn.disabled = true;
             showLoading(true);
+            let key = getTunnelKey();
             try {
-                const resp = await fetch(apiBase + '/api/monthly-update', {
-                    method: 'POST',
-                    headers: { 'ngrok-skip-browser-warning': 'true' }
-                });
+                let resp;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    if (!key) { showLoading(false); showToast('已取消：未输入口令', 'warning'); return; }
+                    resp = await fetch(apiBase + '/api/monthly-update', {
+                        method: 'POST',
+                        headers: { 'ngrok-skip-browser-warning': 'true', 'X-Tunnel-Key': key }
+                    });
+                    if (resp.status === 401) {
+                        localStorage.removeItem('macro_tunnel_key');
+                        key = getTunnelKey(true);
+                        continue;
+                    }
+                    break;
+                }
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const result = await resp.json();
                 if (result.ok) {

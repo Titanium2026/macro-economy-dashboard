@@ -27,6 +27,9 @@ ngrok*.exe
 # 隧道后台运行日志
 tunnel.log
 
+# 隧道访问口令（仅本地，绝不入库）
+tunnel_auth.json
+
 # 系统文件
 Thumbs.db
 .DS_Store
