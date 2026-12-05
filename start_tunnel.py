@@ -28,8 +28,27 @@ REMOTE = "origin"
 BRANCH = "main"
 TUNNEL_URL_FILE = os.path.join(PROJECT_DIR, "tunnel-url.json")
 NGROK_API = "http://127.0.0.1:4040/api/tunnels"
+LOG_FILE = os.path.join(PROJECT_DIR, "tunnel.log")
 
 PROCS = []
+
+CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+POPEN_KW = {"creationflags": CREATE_NO_WINDOW} if os.name == "nt" else {}
+
+
+def _setup_console():
+    """pythonw 后台运行时 stdout 为 None，重定向到日志文件便于排查。"""
+    if sys.stdout is None:
+        try:
+            f = open(LOG_FILE, "a", encoding="utf-8")
+            sys.stdout = f
+            sys.stderr = f
+            print(f"\n===== start_tunnel launched {datetime.datetime.now()} =====")
+        except Exception:
+            pass
+
+
+_setup_console()
 
 
 def find_ngrok():
@@ -53,6 +72,7 @@ def start_server(port):
         [PYTHON, "server.py"],
         cwd=PROJECT_DIR,
         env={**os.environ, "PORT": str(port)},
+        **POPEN_KW,
     )
     PROCS.append(proc)
     time.sleep(2)
@@ -67,6 +87,7 @@ def start_ngrok(port):
     proc = subprocess.Popen(
         [ngrok, "http", str(port), "--log", "stdout"],
         cwd=PROJECT_DIR,
+        **POPEN_KW,
     )
     PROCS.append(proc)
     return proc
@@ -142,11 +163,30 @@ def cleanup(*_):
     sys.exit(0)
 
 
+def tunnel_already_up():
+    """检测是否已有隧道实例在运行（重复登录时避免端口冲突/重复推送）。"""
+    try:
+        with urllib.request.urlopen(NGROK_API, timeout=3) as r:
+            data = json.load(r)
+        for t in data.get("tunnels", []):
+            if t.get("public_url", "").startswith("https://"):
+                return t["public_url"]
+    except Exception:
+        pass
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="启动本地服务 + 公网隧道")
     parser.add_argument("--port", type=int, default=8899, help="本地端口（默认 8899）")
     parser.add_argument("--no-push", action="store_true", help="不推送隧道地址到 GitHub")
     args = parser.parse_args()
+
+    existing = tunnel_already_up()
+    if existing:
+        print(f"[跳过] 隧道已在运行: {existing}，仅刷新 tunnel-url.json")
+        publish_tunnel_url(existing, do_push=not args.no_push)
+        return
 
     signal.signal(signal.SIGINT, cleanup)
     signal.signal(signal.SIGTERM, cleanup)

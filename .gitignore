@@ -24,6 +24,9 @@ _verify_*.py
 cloudflared.exe
 ngrok*.exe
 
+# 隧道后台运行日志
+tunnel.log
+
 # 系统文件
 Thumbs.db
 .DS_Store
