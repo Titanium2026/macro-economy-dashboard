@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宏观经济分析工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .nav-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        
+        .nav-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .nav-btn.secondary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .control-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .clock-full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #00d4ff;
+            font-weight: 600;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .clock-container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .clock-trend-row {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        
+        @media (max-width: 900px) {
+            .clock-trend-row {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+        
+        .clock-title {
+            font-size: 2em;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #00d4ff;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+        
+        .clock-wrapper {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .trend-wrapper {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.05);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .clock-quadrant {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            border: 2px solid rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .quadrant-1 {
+            top: 0;
+            left: 200px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(16, 185, 129, 0.1));
+            border-top-right-radius: 20px;
+        }
+        
+        .quadrant-2 {
+            top: 0;
+            left: 0;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.1));
+            border-top-left-radius: 20px;
+        }
+        
+        .quadrant-3 {
+            top: 200px;
+            left: 0;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(245, 158, 11, 0.1));
+            border-bottom-left-radius: 20px;
+        }
+        
+        .quadrant-4 {
+            top: 200px;
+            left: 200px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(239, 68, 68, 0.1));
+            border-bottom-right-radius: 20px;
+        }
+        
+        .clock-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 30px;
+            height: 30px;
+            background: #00d4ff;
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+            z-index: 10;
+        }
+        
+        .clock-arrow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 3px;
+            transform-origin: bottom center;
+            z-index: 5;
+            transition: transform 0.5s ease-out;
+        }
+        
+        .arrow-long {
+            height: 160px;
+            background: linear-gradient(to top, #00d4ff, rgba(0, 212, 255, 0.3));
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+        }
+        
+        .arrow-short {
+            height: 100px;
+            background: linear-gradient(to top, #f97316, rgba(249, 115, 22, 0.3));
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.8);
+        }
+        
+        
+        .stats-panel {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border-left: 4px solid #00d4ff;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #00d4ff;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .legend-custom {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+            font-size: 0.85em;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 3px;
+            border-radius: 2px;
+        }
+        
+        .investment-advice-panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 16px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .advice-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #00d4ff;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .advice-cycle {
+            background: rgba(0,212,255,0.15);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .cycle-label {
+            font-size: 0.85em;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .cycle-value {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .advice-content {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .cycle-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        
+        .metric-item {
+            background: rgba(255,255,255,0.06);
+            border-radius: 6px;
+            padding: 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8em;
+        }
+        
+        .metric-name {
+            color: #aaa;
+        }
+        
+        .metric-value {
+            font-weight: 700;
+            color: #fff;
+        }
+        
+        .metric-value.pos { color: #81C784; }
+        .metric-value.neg { color: #E57373; }
+        .metric-value.big { color: #00d4ff; font-size: 1.05em; }
+        
+        .advice-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 16px;
+            border-left: 4px solid;
+        }
+        
+        .advice-item.stocks {
+            border-color: #FF6B6B;
+        }
+        
+        .advice-item.housing {
+            border-color: #4ECDC4;
+        }
+        
+        .advice-item.bonds {
+            border-color: #45B7D1;
+        }
+        
+        .advice-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .advice-item-title {
+            font-size: 0.95em;
+            font-weight: 600;
+            color: #fff;
+        }
+        
+        .advice-item-rating {
+            font-size: 0.85em;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .advice-item-rating.positive {
+            background: rgba(76, 175, 80, 0.3);
+            color: #81C784;
+        }
+        
+        .advice-item-rating.neutral {
+            background: rgba(255, 193, 7, 0.3);
+            color: #FFD54F;
+        }
+        
+        .advice-item-rating.negative {
+            background: rgba(244, 67, 54, 0.3);
+            color: #E57373;
+        }
+        
+        .advice-item-detail {
+            font-size: 0.85em;
+            color: #bbb;
+            line-height: 1.5;
+        }
+        
+        .advice-item-detail strong {
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 宏观经济分析工具</h1>
+        
+        <div class="nav-bar">
+            <a href="macro_analysis.html" class="nav-btn primary">📈 图表分析</a>
+            <a href="data_editor.html" class="nav-btn secondary">📝 数据编辑</a>
+        </div>
+        
+
+        
+        <div id="loadingMsg" class="loading hidden">正在加载数据...</div>
+        
+        <div id="chartsArea" class="hidden">
+            <div class="stats-panel">
+                <div class="chart-title">最新数据概览</div>
+                <div class="stats-grid" id="statsGrid">
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <div class="clock-container clock-full-width">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; align-items: stretch;">
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 20px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column;">
+                            <div style="text-align: center; font-size: 1.05em; font-weight: 600; color: #fff; margin-bottom: 8px;">🕐 美林时钟</div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1; justify-content: center;">
+                                <div class="clock-wrapper">
+                                    <div class="clock-quadrant quadrant-1">复苏</div>
+                                    <div class="clock-quadrant quadrant-2">过热</div>
+                                    <div class="clock-quadrant quadrant-3">滞胀</div>
+                                    <div class="clock-quadrant quadrant-4">衰退</div>
+                                    <div class="clock-center"></div>
+                                    <div class="clock-arrow arrow-long" id="clockArrowLong"></div>
+                                    <div class="clock-arrow arrow-short" id="clockArrowShort"></div>
+                                </div>
+                                <div id="clockStatus" style="margin-top: 8px; text-align: center;"></div>
+                            </div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 20px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column;">
+                            <div style="text-align: center; font-size: 1.05em; font-weight: 600; color: #fff; margin-bottom: 8px;">📈 综合定位线历史走势</div>
+                            <div style="position: relative; flex: 1;">
+                                <canvas id="compositeScoreChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="investment-advice-panel" id="investmentAdvicePanel" style="width: 100%;">
+                            <div style="text-align: center; font-size: 1.05em; font-weight: 600; color: #fff; margin-bottom: 8px;">💡 投资建议</div>
+                            <div class="advice-cycle" id="adviceCycle"></div>
+                            <div class="advice-content" id="adviceContent"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">综合指标分析</div>
+                    <div class="chart-wrapper">
+                        <canvas id="comprehensiveChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">实体因子分析</div>
+                    <div class="chart-wrapper">
+                        <canvas id="entityChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">通胀因子分析</div>
+                    <div class="chart-wrapper">
+                        <canvas id="inflationChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">信心因子分析</div>
+                    <div class="chart-wrapper">
+                        <canvas id="confidenceChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">股票分析</div>
+                    <div class="chart-wrapper">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">房价分析 · A/B双均衡模型</div>
+                    <div id="housingStatus" style="display:none;"></div>
+                    <div class="chart-wrapper">
+                        <canvas id="housingChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rawData = [];
+        let charts = {};
+        
+        const colors = {
+            primary: '#FF6B6B',
+            secondary: '#4ECDC4',
+            tertiary: '#45B7D1',
+            quaternary: '#96CEB4',
+            quinary: '#FFEAA7',
+            senary: '#DDA0DD',
+            septenary: '#98D8C8',
+            octonary: '#F7DC6F',
+            nonary: '#BB8FCE',
+            denary: '#85C1E9'
+        };
+        
+        const chartColors = [
+            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+        ];
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+
+            // 监听localStorage变化，实现数据同步
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'macroData') {
+                    console.log('localStorage数据更新，重新加载数据');
+                    loadDataFromLocalStorage();
+                }
+            });
+        });
+
+        // 优先从服务器加载 Data.json（实现数据自动更新），失败则回退到 localStorage
+        async function loadData() {
+            showLoading(true);
+            try {
+                const resp = await fetch('Data.json', { cache: 'no-store' });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    console.log('从服务器加载 Data.json，数据长度:', data.length);
+                    localStorage.setItem('macroData', JSON.stringify(data));
+                    localStorage.setItem('macroDataTimestamp', Date.now().toString());
+                    processData(data);
+                    return;
+                }
+            } catch (e) {
+                console.log('无法从服务器加载 Data.json，回退到 localStorage:', e.message);
+            }
+            loadDataFromLocalStorage();
+        }
+
+        // 从localStorage加载数据
+        function loadDataFromLocalStorage() {
+            showLoading(true);
+            try {
+                const storedData = localStorage.getItem('macroData');
+                if (storedData) {
+                    const data = JSON.parse(storedData);
+                    console.log('从localStorage加载数据，数据长度:', data.length);
+                    processData(data);
+                } else {
+                    console.log('localStorage中没有数据');
+                    showLoading(false);
+                    document.getElementById('chartsArea').classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('从localStorage加载数据失败:', error);
+                showLoading(false);
+                document.getElementById('chartsArea').classList.add('hidden');
+            }
+        }
+        
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            document.getElementById('loadingMsg').classList.toggle('hidden', !show);
+            document.getElementById('chartsArea').classList.toggle('hidden', show);
+        }
+        
+        // 处理数据
+        function processData(data) {
+            rawData = data.sort((a, b) => new Date(a['日期']) - new Date(b['日期']));
+            
+            // 保存到localStorage以便数据编辑页面使用
+            localStorage.setItem('macroData', JSON.stringify(rawData));
+            localStorage.setItem('macroDataTimestamp', Date.now().toString());
+            
+            // 销毁旧图表
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+            
+            try {
+                createComprehensiveChart();
+                createEntityChart();
+                createInflationChart();
+                createConfidenceChart();
+                createStockChart();
+                createHousingChart();
+                createCompositeScoreChart();
+                updateStats();
+                
+                document.getElementById('chartsArea').classList.remove('hidden');
+            } catch (error) {
+                console.error('创建图表失败:', error);
+                document.getElementById('chartsArea').classList.remove('hidden');
+            }
+        }
+        
+        // 获取日期标签
+        function getLabels() {
+            return rawData.map(d => d['日期']);
+        }
+        
+        // 创建综合指标图表
+        function createComprehensiveChart() {
+            const ctx = document.getElementById('comprehensiveChart').getContext('2d');
+            const labels = getLabels();
+            
+            charts.comprehensive = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '实体因子',
+                            data: rawData.map(d => d['实体因子']),
+                            borderColor: '#FF6384',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '通胀因子',
+                            data: rawData.map(d => d['通胀因子']),
+                            borderColor: '#36A2EB',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '信心因子',
+                            data: rawData.map(d => d['信心因子']),
+                            borderColor: '#9966FF',
+                            backgroundColor: 'rgba(153, 102, 255, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '沪深300收盘价',
+                            data: rawData.map(d => normalizeValue(d['沪深300收盘价'], 5000)),
+                            borderColor: '#4BC0C0',
+                            backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '房价',
+                            data: rawData.map(d => normalizeValue(d['房价'], 50000)),
+                            borderColor: '#FF9F40',
+                            backgroundColor: 'rgba(255, 159, 64, 0.1)',
+                            borderWidth: 2,
+                            borderDash: [10, 5],
+                            tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff' }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            suggestedMin: -0.6,
+                            suggestedMax: 1.0
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 创建实体因子图表
+        function createEntityChart() {
+            const ctx = document.getElementById('entityChart').getContext('2d');
+            const labels = getLabels();
+            
+            charts.entity = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '实体因子',
+                            data: rawData.map(d => d['实体因子']),
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'PMI因子6m',
+                            data: rawData.map(d => d['PMI因子6m']),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '全社会用电量同比增长因子6m',
+                            data: rawData.map(d => d['全社会用电量同比增长因子6m']),
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [10, 5],
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '当月进口额同比增长因子6m',
+                            data: rawData.map(d => d['当月进口额同比增长因子6m']),
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [3, 3],
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '国房景气指数当月值因子6m',
+                            data: rawData.map(d => d['国房景气指数当月值因子6m']),
+                            borderColor: '#ec4899',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [8, 4],
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '核心CPI当月同比因子6m',
+                            data: rawData.map(d => d['核心CPI:当月同比因子6m']),
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [12, 6],
+                            tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { 
+                                color: '#fff',
+                                font: { size: 10 },
+                                boxWidth: 15
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa', font: { size: 10 } },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 创建通胀因子图表
+        function createInflationChart() {
+            const ctx = document.getElementById('inflationChart').getContext('2d');
+            const labels = getLabels();
+            
+            charts.inflation = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '通胀因子',
+                            data: rawData.map(d => d['通胀因子']),
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '城市综合物价指数UCPI因子',
+                            data: rawData.map(d => d['「城市综合物价指数UCPI」因子']),
+                            borderColor: '#eab308',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 创建信心因子图表
+        function createConfidenceChart() {
+            const ctx = document.getElementById('confidenceChart').getContext('2d');
+            const labels = getLabels();
+            
+            charts.confidence = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '信心因子',
+                            data: rawData.map(d => d['信心因子']),
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '货币流向(m1-m2)因子',
+                            data: rawData.map(d => d['货币流向（m1-m2）因子']),
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 创建PMI图表
+        function createPMIChart() {
+            const ctx = document.getElementById('pmiChart').getContext('2d');
+            const labels = getLabels();
+            
+            charts.pmi = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'PMI',
+                            data: rawData.map(d => d['PMI']),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            yAxisID: 'y',
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'PMI百分位',
+                            data: rawData.map(d => d['PMI百分位'] * 100),
+                            borderColor: '#10b981',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            ticks: { color: '#3b82f6' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            suggestedMin: 40,
+                            suggestedMax: 60
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            ticks: { color: '#10b981' },
+                            grid: { drawOnChartArea: false },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 创建股票分析图表
+        function createStockChart() {
+            const ctx = document.getElementById('stockChart').getContext('2d');
+            const labels = getLabels();
+            
+            // 调试：检查 PMI 供需关系因子数据
+            const pmiData = rawData.map(d => d['PMI供需关系）因子']);
+            console.log('PMI 供需关系因子数据检查:');
+            console.log('  数据长度:', pmiData.length);
+            console.log('  前 5 个数据:', pmiData.slice(0, 5));
+            console.log('  非空数据数量:', pmiData.filter(v => v !== null && v !== undefined && v !== '').length);
+            
+            charts.stock = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'PMI 供需关系因子',
+                            data: rawData.map(d => d['PMI供需关系）因子']),
+                            borderColor: '#1e3a8a',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            yAxisID: 'y',
+                            pointRadius: 0
+                        },
+                        {
+                            label: '货币流向（m1-m2）因子',
+                            data: rawData.map(d => d['货币流向（m1-m2）因子']),
+                            borderColor: '#ea580c',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            yAxisID: 'y',
+                            pointRadius: 0
+                        },
+                        {
+                            label: '上证指数因子',
+                            data: rawData.map(d => d['上证指数因子']),
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            yAxisID: 'y',
+                            pointRadius: 0
+                        },
+                        {
+                            label: '上证指数收盘价（月）',
+                            data: rawData.map(d => d['上证指数收盘价（月）']),
+                            borderColor: '#16a34a',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            min: -0.6,
+                            max: 0.6,
+                            ticks: { 
+                                color: '#1e3a8a',
+                                callback: function(value) {
+                                    return value.toFixed(2);
+                                }
+                            },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            min: 0,
+                            max: 5000,
+                            ticks: { 
+                                color: '#16a34a',
+                                callback: function(value) {
+                                    return value.toFixed(2);
+                                }
+                            },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 创建房价分析图表（A/B 双均衡模型：租金回报率 vs 资金成本线 vs 资金成本+折旧线）
+        function createHousingChart() {
+            const ctx = document.getElementById('housingChart').getContext('2d');
+            const labels = getLabels();
+
+            // 资金成本 = (5年定存 + 5年LPR) / 2；B点线 = 资金成本 + 1.2%（年折旧率基准）
+            const fundCost = rawData.map(d => {
+                const lpr = d['5年LPR'];
+                const dep = d['5年期定存'];
+                return (lpr != null && dep != null) ? +((lpr + dep) / 2).toFixed(3) : null;
+            });
+            const bLine = fundCost.map(v => v != null ? +(v + 1.2).toFixed(3) : null);
+            // 首套资金成本 = (5年定存 + 首套利率) / 2
+            const fundCost2 = rawData.map(d => {
+                const fhr = d['首套利率'];
+                const dep = d['5年期定存'];
+                return (fhr != null && dep != null) ? +((fhr + dep) / 2).toFixed(3) : null;
+            });
+            const bLine2 = fundCost2.map(v => v != null ? +(v + 1.2).toFixed(3) : null);
+
+            // 最新值 → 状态行
+            const last = rawData.length - 1;
+            const rent = rawData[last]['50城租金回报率(%)'];
+            const fc = fundCost[last];
+            const bl = bLine[last];
+            const el = document.getElementById('housingStatus');
+            if (el && rent != null && fc != null && bl != null) {
+                const aDiff = rent - fc;
+                const bDiff = rent - bl;
+                const stage = (aDiff > 0 && bDiff < 0) ? 'A区间喘息期（阶段企稳，B点未到）'
+                            : (aDiff <= 0 && bDiff < -1) ? '寻底初期（A点前，现金为王）'
+                            : (bDiff >= 0) ? 'B点底部区间（历史大底）'
+                            : '过渡观察期';
+                const aColor = aDiff >= 0 ? '#10b981' : '#ef4444';
+                const bColor = bDiff >= 0 ? '#10b981' : (bDiff >= -0.5 ? '#f59e0b' : '#ef4444');
+                el.innerHTML =
+                    '租金回报率 <strong style="color:#f97316">' + rent.toFixed(2) + '%</strong>' +
+                    ' ｜ 资金成本 <strong style="color:#8b5cf6">' + fc.toFixed(2) + '%</strong>' +
+                    ' ｜ B线(成本+折旧) <strong style="color:#10b981">' + bl.toFixed(2) + '%</strong>' +
+                    '<br>A点差值 <strong style="color:' + aColor + '">' + (aDiff >= 0 ? '+' : '') + aDiff.toFixed(2) + 'pp</strong>' +
+                    '（' + (aDiff >= 0 ? '已突破 ✓' : '未到') + '）' +
+                    ' ｜ B点差值 <strong style="color:' + bColor + '">' + (bDiff >= 0 ? '+' : '') + bDiff.toFixed(2) + 'pp</strong>' +
+                    '（' + (bDiff >= 0 ? '已达B点 ✓' : bDiff >= -0.5 ? '接近B点' : 'B点未到') + '）' +
+                    ' ｜ 当前阶段：<strong>' + stage + '</strong>';
+            }
+
+            charts.housing = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '50城租金回报率(%)',
+                            data: rawData.map(d => d['50城租金回报率(%)']),
+                            borderColor: '#f97316',
+                            backgroundColor: 'rgba(249, 115, 22, 0.12)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        },
+                        {
+                            label: '一线城市平均(%)',
+                            data: rawData.map(d => d['一线城市平均(%)']),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        },
+                        {
+                            label: '上海租金回报率(%)',
+                            data: rawData.map(d => d['上海租金回报率(%)']),
+                            borderColor: '#ec4899',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            pointRadius: 2,
+                            pointBackgroundColor: "#ec4899"
+                        },
+                        {
+                            label: 'A点(5年LPR)=(定存+5年LPR)/2',
+                            data: fundCost,
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [7, 5],
+                            tension: 0.2,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'B点(5年LPR)=A点+1.2%折旧',
+                            data: bLine,
+                            borderColor: '#10b981',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [7, 5],
+                            tension: 0.2,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'A点(首套)=(定存+首套利率)/2',
+                            data: fundCost2,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [3, 3],
+                            tension: 0.2,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'B点(首套)=A点+1.2%折旧',
+                            data: bLine2,
+                            borderColor: '#eab308',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [3, 3],
+                            tension: 0.2,
+                            yAxisID: 'y1',
+                            pointRadius: 0
+                        },
+                        {
+                            label: '房价(右轴)',
+                            data: rawData.map(d => d['房价'] != null ? d['房价'] / 10 : null),
+                            borderColor: '#ec4899',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [10, 5],
+                            tension: 0.3,
+                            yAxisID: 'y2',
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    return ctx.dataset.label + ': ' + (ctx.parsed.y != null ? ctx.parsed.y.toFixed(2) : '-');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            min: 0,
+                            max: 7,
+                            ticks: { color: '#f97316' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y2: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            ticks: { color: '#ec4899' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createCompositeScoreChart() {
+            const ctx = document.getElementById('compositeScoreChart').getContext('2d');
+            const labels = getLabels();
+            
+            const calcRaw = d => {
+                const er = parseFloat(d['实体因子原始']);
+                const ir = parseFloat(d['通胀因子原始']);
+                const cr = parseFloat(d['信心因子原始']);
+                if (isNaN(er) && isNaN(ir) && isNaN(cr)) return null;
+                return ((isNaN(er)?0:er) * 5 + (isNaN(cr)?0:cr) + (isNaN(ir)?0:ir)) / 7;
+            };
+            const calc6m = d => {
+                const e = parseFloat(d['实体因子']);
+                const i = parseFloat(d['通胀因子']);
+                const c = parseFloat(d['信心因子']);
+                if (isNaN(e) && isNaN(i) && isNaN(c)) return null;
+                return ((isNaN(e)?0:e) * 5 + (isNaN(c)?0:c) + (isNaN(i)?0:i)) / 7;
+            };
+            
+            charts.compositeScore = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '综合定位线(6m均值)',
+                            data: rawData.map(calc6m),
+                            borderColor: '#00d4ff',
+                            backgroundColor: 'rgba(0, 212, 255, 0.15)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '综合定位线(原始)',
+                            data: rawData.map(calcRaw),
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [6, 4],
+                            tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#fff', boxWidth: 12 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const v = ctx.parsed.y;
+                                    return `${ctx.dataset.label}: ${v !== null && v !== undefined ? v.toFixed(2) : '-'}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#aaa', maxTicksLimit: 12 },
+                            grid: { color: 'rgba(255,255,255,0.06)' }
+                        },
+                        y: {
+                            ticks: { color: '#aaa' },
+                            grid: { color: 'rgba(255,255,255,0.06)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 归一化数值
+        function normalizeValue(value, max) {
+            if (!value && value !== 0) return null;
+            return (value / max) * 2 - 1;
+        }
+        
+        // 更新统计数据
+        function updateStats() {
+            if (rawData.length === 0) return;
+            
+            const latest = rawData[rawData.length - 1];
+            const statsGrid = document.getElementById('statsGrid');
+            
+            const stats = [
+                { label: '最新日期', value: latest['日期'] },
+                { label: '实体因子', value: formatNumber(latest['实体因子']) },
+                { label: '通胀因子', value: formatNumber(latest['通胀因子']) },
+                { label: '信心因子', value: formatNumber(latest['信心因子']) },
+                { label: '沪深 300', value: formatNumber(latest['沪深300收盘价']) },
+                { label: '房价', value: latest['房价'] != null ? formatNumber(latest['房价'] / 10) : '-' }
+            ];
+            
+            statsGrid.innerHTML = stats.map(stat => `
+                <div class="stat-card">
+                    <div class="stat-label">${stat.label}</div>
+                    <div class="stat-value">${stat.value}</div>
+                </div>
+            `).join('');
+            
+            // 更新美林时钟
+            updateMerrillLynchClock(latest);
+            
+            // 更新投资建议
+            updateInvestmentAdvice(latest);
+        }
+        
+        // 更新投资建议
+        function updateInvestmentAdvice(data) {
+            if (!data) return;
+            
+            const entityFactor = parseFloat(data['实体因子']) || 0;
+            const inflationFactor = parseFloat(data['通胀因子']) || 0;
+            const confidenceFactor = parseFloat(data['信心因子']) || 0;
+            const compositeScore = (entityFactor * 5 + confidenceFactor + inflationFactor) / 7;
+            
+            // 判断当前经济周期
+            let currentPhase = '';
+            if (entityFactor === 0 && inflationFactor === 0) {
+                currentPhase = '复苏';
+            } else if (entityFactor > 0 && inflationFactor < 0) {
+                currentPhase = '复苏';
+            } else if (entityFactor > 0 && inflationFactor > 0) {
+                currentPhase = '过热';
+            } else if (entityFactor < 0 && inflationFactor > 0) {
+                currentPhase = '滞胀';
+            } else if (entityFactor < 0 && inflationFactor < 0) {
+                currentPhase = '衰退';
+            }
+            
+            // 判断周期位置（基于因子强度和综合定位线）
+            let phasePosition = '早期';
+            const absEntity = Math.abs(entityFactor);
+            const absInflation = Math.abs(inflationFactor);
+            const absComposite = Math.abs(compositeScore);
+            
+            // 综合判断：考虑综合定位线和因子强度
+            if (absComposite > 0.15 || absEntity > 0.3 || absInflation > 0.3) {
+                phasePosition = '中期';
+            }
+            if (absComposite > 0.25 || absEntity > 0.4 || absInflation > 0.4) {
+                phasePosition = '后期';
+            }
+            
+            // 特殊判断：如果实体因子接近 0（-0.1 到 0.1），说明即将转向
+            if (entityFactor > -0.1 && entityFactor < 0.1 && currentPhase === '衰退') {
+                phasePosition = '后期';  // 实体因子接近 0，衰退即将结束
+            }
+            if (entityFactor > -0.1 && entityFactor < 0.1 && currentPhase === '复苏') {
+                phasePosition = '早期';  // 实体因子刚转正，复苏刚开始
+            }
+            
+            // 预测下一个周期（美林时钟轮动规律：复苏→过热→滞胀→衰退→复苏）
+            let nextPhase = '';
+            if (currentPhase === '复苏') nextPhase = '过热';
+            else if (currentPhase === '过热') nextPhase = '滞胀';
+            else if (currentPhase === '滞胀') nextPhase = '衰退';
+            else if (currentPhase === '衰退') nextPhase = '复苏';
+            
+            // 更新周期显示
+            const adviceCycle = document.getElementById('adviceCycle');
+            if (adviceCycle) {
+                adviceCycle.innerHTML = `
+                    <div class="cycle-label">当前：${currentPhase}（${phasePosition}）→ 下一阶段：${nextPhase}</div>
+                    <div class="cycle-metrics">
+                        <div class="metric-item"><span class="metric-name">综合定位线</span><span class="metric-value big">${compositeScore.toFixed(2)}</span></div>
+                        <div class="metric-item"><span class="metric-name">实体因子</span><span class="metric-value ${entityFactor >= 0 ? 'pos' : 'neg'}">${entityFactor.toFixed(2)}</span></div>
+                        <div class="metric-item"><span class="metric-name">通胀因子</span><span class="metric-value ${inflationFactor >= 0 ? 'pos' : 'neg'}">${inflationFactor.toFixed(2)}</span></div>
+                        <div class="metric-item"><span class="metric-name">信心因子</span><span class="metric-value ${confidenceFactor >= 0 ? 'pos' : 'neg'}">${confidenceFactor.toFixed(2)}</span></div>
+                    </div>
+                `;
+            }
+            
+            // 基于周期轮动的资产配置建议
+            const allocationAdvice = getAllocationAdvice(currentPhase, phasePosition, nextPhase, data);
+            
+            // 更新建议内容
+            const adviceContent = document.getElementById('adviceContent');
+            if (adviceContent) {
+                adviceContent.innerHTML = `
+                    <div style="text-align: center; color: #00d4ff; margin-bottom: 8px; font-size: 1em; font-weight: 600; grid-column: 1 / -1;">
+                        💡 策略：${allocationAdvice.strategy}
+                    </div>
+                    ${allocationAdvice.items}
+                `;
+            }
+        }
+        
+        // 基于经济周期轮动的资产配置建议
+        function getAllocationAdvice(currentPhase, phasePosition, nextPhase, data) {
+            // 美林时钟轮动规律下的资产表现
+            // 复苏期：股票>债券>现金>商品
+            // 过热期：商品>股票>现金>债券
+            // 滞胀期：现金>商品>债券>股票
+            // 衰退期：债券>现金>股票>商品
+            
+            const adviceConfig = {
+                '复苏': {
+                    '早期': {
+                        strategy: '布局成长，加仓股票',
+                        stocks: { rating: '大幅加仓', class: 'positive', position: '70-80%', detail: '经济刚见底，估值低位，最佳布局时点' },
+                        housing: { rating: '择机入手', class: 'neutral', position: '30-40%', detail: '利率低位，刚需可上车，投资暂缓' },
+                        bonds: { rating: '持有为主', class: 'neutral', position: '20-30%', detail: '债券牛市尾声，逐步减仓' }
+                    },
+                    '中期': {
+                        strategy: '持股待涨，适度均衡',
+                        stocks: { rating: '积极持有', class: 'positive', position: '60-70%', detail: '经济确认复苏，企业盈利改善' },
+                        housing: { rating: '核心配置', class: 'positive', position: '30-40%', detail: '一线城市核心区可入手' },
+                        bonds: { rating: '低配', class: 'negative', position: '10-20%', detail: '经济向好，债券吸引力下降' }
+                    },
+                    '后期': {
+                        strategy: '警惕过热，逐步调仓',
+                        stocks: { rating: '逢高减仓', class: 'neutral', position: '50-60%', detail: '复苏进入后期，警惕转向过热' },
+                        housing: { rating: '谨慎', class: 'neutral', position: '20-30%', detail: '房价开始上涨，政策可能收紧' },
+                        bonds: { rating: '低配', class: 'negative', position: '10-15%', detail: '利率可能上行' }
+                    }
+                },
+                '过热': {
+                    '早期': {
+                        strategy: '配置商品，减持债券',
+                        stocks: { rating: '持有', class: 'positive', position: '50-60%', detail: '经济过热初期，股市仍有惯性' },
+                        housing: { rating: '持有', class: 'positive', position: '30-40%', detail: '通胀预期推升房价' },
+                        bonds: { rating: '减持', class: 'negative', position: '10-15%', detail: '通胀上行，利率上升压力大' }
+                    },
+                    '中期': {
+                        strategy: '商品为王，股票精选',
+                        stocks: { rating: '精选个股', class: 'neutral', position: '40-50%', detail: '配置资源股、周期股' },
+                        housing: { rating: '高位谨慎', class: 'neutral', position: '20-30%', detail: '房价快速上涨，政策风险加大' },
+                        bonds: { rating: '回避', class: 'negative', position: '5-10%', detail: '债券熊市' }
+                    },
+                    '后期': {
+                        strategy: '全面防御，准备转向',
+                        stocks: { rating: '大幅减仓', class: 'negative', position: '30-40%', detail: '过热即将转向滞胀，股市风险大' },
+                        housing: { rating: '获利了结', class: 'negative', position: '10-20%', detail: '房价见顶，政策强力调控' },
+                        bonds: { rating: '开始配置', class: 'neutral', position: '15-20%', detail: '利率见顶，债券配置价值显现' }
+                    }
+                },
+                '滞胀': {
+                    '早期': {
+                        strategy: '现金为王，防守为主',
+                        stocks: { rating: '低配', class: 'negative', position: '20-30%', detail: '经济停滞 + 通胀，股市双杀' },
+                        housing: { rating: '回避', class: 'negative', position: '10-20%', detail: '有价无市，流动性差' },
+                        bonds: { rating: '逐步加仓', class: 'positive', position: '20-30%', detail: '利率高位，债券开始有配置价值' }
+                    },
+                    '中期': {
+                        strategy: '持有现金，等待机会',
+                        stocks: { rating: '防御配置', class: 'negative', position: '20-30%', detail: '仅配置必选消费、医药' },
+                        housing: { rating: '观望', class: 'negative', position: '10%', detail: '等待房价回调' },
+                        bonds: { rating: '加仓', class: 'positive', position: '30-40%', detail: '利率见顶回落，债券牛市开启' }
+                    },
+                    '后期': {
+                        strategy: '布局债券，准备抄底',
+                        stocks: { rating: '开始布局', class: 'neutral', position: '30-40%', detail: '滞胀即将转向衰退，股市见底' },
+                        housing: { rating: '继续观望', class: 'neutral', position: '10-20%', detail: '等待明确信号' },
+                        bonds: { rating: '重点配置', class: 'positive', position: '40-50%', detail: '债券牛市主升浪' }
+                    }
+                },
+                '衰退': {
+                    '早期': {
+                        strategy: '债券为主，股票防御',
+                        stocks: { rating: '防御', class: 'negative', position: '20-30%', detail: '经济刚进入衰退，企业盈利下滑' },
+                        housing: { rating: '回避', class: 'negative', position: '10%', detail: '房价下跌开始' },
+                        bonds: { rating: '重点配置', class: 'positive', position: '50-60%', detail: '降息周期开启，债券大牛市' }
+                    },
+                    '中期': {
+                        strategy: '持股债券，等待复苏',
+                        stocks: { rating: '逐步加仓', class: 'positive', position: '40-50%', detail: '衰退中期，估值极具吸引力' },
+                        housing: { rating: '刚需可看', class: 'neutral', position: '10-20%', detail: '房价回调，利率低位' },
+                        bonds: { rating: '持有', class: 'positive', position: '40-50%', detail: '债券牛市延续，但空间有限' }
+                    },
+                    '后期': {
+                        strategy: '大胆抄底，布局复苏',
+                        stocks: { rating: '大幅加仓', class: 'positive', position: '60-70%', detail: '衰退末期，复苏在望，最佳布局时点' },
+                        housing: { rating: '核心资产', class: 'positive', position: '20-30%', detail: '一线核心区可入手' },
+                        bonds: { rating: '逐步减仓', class: 'neutral', position: '30-40%', detail: '债券牛市尾声' }
+                    }
+                }
+            };
+            
+            const advice = adviceConfig[currentPhase][phasePosition];
+            
+            // 生成 HTML
+            const items = `
+                <div class="advice-item stocks">
+                    <div class="advice-item-header">
+                        <span class="advice-item-title">📈 股票</span>
+                        <span class="advice-item-rating ${advice.stocks.class}">${advice.stocks.rating}</span>
+                    </div>
+                    <div class="advice-item-detail">
+                        仓位：<strong>${advice.stocks.position}</strong><br>
+                        ${advice.stocks.detail}
+                    </div>
+                </div>
+                <div class="advice-item housing">
+                    <div class="advice-item-header">
+                        <span class="advice-item-title">🏠 房产</span>
+                        <span class="advice-item-rating ${advice.housing.class}">${advice.housing.rating}</span>
+                    </div>
+                    <div class="advice-item-detail">
+                        仓位：<strong>${advice.housing.position}</strong><br>
+                        ${advice.housing.detail}
+                    </div>
+                </div>
+                <div class="advice-item bonds">
+                    <div class="advice-item-header">
+                        <span class="advice-item-title">💰 债券</span>
+                        <span class="advice-item-rating ${advice.bonds.class}">${advice.bonds.rating}</span>
+                    </div>
+                    <div class="advice-item-detail">
+                        仓位：<strong>${advice.bonds.position}</strong><br>
+                        ${advice.bonds.detail}
+                    </div>
+                </div>
+                <div style="text-align: center; color: #8a8a8a; font-size: 0.75em; margin-top: 4px; grid-column: 1 / -1;">基于美林时钟轮动模型 · 仅供参考，不构成投资建议</div>
+            `;
+            
+            return { strategy: advice.strategy, items };
+        }
+        
+        // 更新美林时钟
+        function updateMerrillLynchClock(data) {
+            if (!data) return;
+            
+            const entityFactor = parseFloat(data['实体因子']) || 0;
+            const inflationFactor = parseFloat(data['通胀因子']) || 0;
+            const confidenceFactor = parseFloat(data['信心因子']) || 0;
+            
+            const compositeScore = (entityFactor * 5 + confidenceFactor + inflationFactor) / 7;
+            
+            let phase = '';
+            let rotation = 0;
+            
+            // 第一步：根据实体因子和通胀因子判断基本周期（美林时钟核心逻辑）
+            // 第二步：根据两个因子的相对强度计算细化角度（0.5 到 -0.5 范围）
+            
+            if (entityFactor === 0 && inflationFactor === 0) {
+                // 边界情况：两个因子都为 0
+                phase = '复苏';
+                rotation = 45; // 默认指向复苏象限中心
+            }
+            // 复苏象限：实体因子>0（增长）, 通胀因子<0（通缩）
+            // 角度范围：0-90 度（正上到正右）
+            // 实体因子越强→越接近 0 度（正上），通胀因子越强→越接近 90 度（正右）
+            else if (entityFactor > 0 && inflationFactor < 0) {
+                phase = '复苏';
+                const total = Math.abs(entityFactor) + Math.abs(inflationFactor);
+                const ratio = Math.abs(entityFactor) / total;  // 实体因子占比
+                rotation = (1 - ratio) * 90;  // 实体占比高→角度小（接近 0 度）
+            }
+            // 过热象限：实体因子>0（增长）, 通胀因子>0（通胀）
+            // 角度范围：270-360 度（正左到正上）
+            // 实体因子越强→越接近 360 度（正上），通胀因子越强→越接近 270 度（正左）
+            else if (entityFactor > 0 && inflationFactor > 0) {
+                phase = '过热';
+                const total = Math.abs(entityFactor) + Math.abs(inflationFactor);
+                const ratio = Math.abs(entityFactor) / total;
+                rotation = 270 + (ratio * 90);  // 实体占比高→角度大（接近 360 度）
+            }
+            // 滞胀象限：实体因子<0（衰退）, 通胀因子>0（通胀）
+            // 角度范围：180-270 度（正下到正左）
+            // 实体因子越强→越接近 270 度（正左），通胀因子越强→越接近 180 度（正下）
+            else if (entityFactor < 0 && inflationFactor > 0) {
+                phase = '滞胀';
+                const total = Math.abs(entityFactor) + Math.abs(inflationFactor);
+                const ratio = Math.abs(entityFactor) / total;
+                rotation = 180 + ((1 - ratio) * 90);  // 实体占比高→角度大（接近 270 度）
+            }
+            // 衰退象限：实体因子<0（衰退）, 通胀因子<0（通缩）
+            // 角度范围：90-180 度（正右到正下）
+            // 实体因子越强→越接近 180 度（正下），通胀因子越强→越接近 90 度（正右）
+            else if (entityFactor < 0 && inflationFactor < 0) {
+                phase = '衰退';
+                const total = Math.abs(entityFactor) + Math.abs(inflationFactor);
+                const ratio = Math.abs(entityFactor) / total;
+                rotation = 90 + (ratio * 90);  // 实体占比高→角度大（接近 180 度）
+            }
+            
+            // 调试：输出计算结果
+            console.log('美林时钟角度计算:', {
+                "实体因子": entityFactor,
+                "通胀因子": inflationFactor,
+                "经济周期": phase,
+                "角度": rotation.toFixed(1) + '°'
+            });
+            
+            // 更新时钟箭头
+            const arrowLong = document.getElementById('clockArrowLong');
+            const arrowShort = document.getElementById('clockArrowShort');
+            const clockStatus = document.getElementById('clockStatus');
+            
+            if (arrowLong) {
+                arrowLong.style.transform = `translate(-50%, -100%) rotate(${rotation}deg)`;
+            }
+            
+            if (arrowShort) {
+                // 信心因子象限匹配（360 度分布到 4 个象限）
+                let confidencePhase = '';
+                let confidenceRotation = 0;
+                
+                if (confidenceFactor >= 0 && confidenceFactor < 0.25) {
+                    // 复苏象限：90°→0°（逆时针）
+                    confidencePhase = '信心 - 复苏';
+                    const ratio = confidenceFactor / 0.25;
+                    confidenceRotation = 90 - (ratio * 90);
+                } else if (confidenceFactor >= 0.25 && confidenceFactor <= 0.5) {
+                    // 过热象限：0°→270°（顺时针）
+                    confidencePhase = '信心 - 过热';
+                    const ratio = (confidenceFactor - 0.25) / 0.25;
+                    confidenceRotation = 360 - (ratio * 90);
+                } else if (confidenceFactor >= -0.5 && confidenceFactor < -0.25) {
+                    // 滞胀象限：270°→180°（顺时针）
+                    confidencePhase = '信心 - 滞胀';
+                    const ratio = (confidenceFactor + 0.5) / 0.25;
+                    confidenceRotation = 270 - (ratio * 90);
+                } else if (confidenceFactor >= -0.25 && confidenceFactor < 0) {
+                    // 衰退象限：180°→90°（顺时针）
+                    confidencePhase = '信心 - 衰退';
+                    const ratio = (confidenceFactor + 0.25) / 0.25;
+                    confidenceRotation = 180 - (ratio * 90);
+                }
+                
+                // 调试：输出计算结果
+                console.log('信心因子角度计算:', {
+                    "信心因子": confidenceFactor,
+                    "象限": confidencePhase,
+                    "角度": confidenceRotation.toFixed(1) + '°'
+                });
+                
+                arrowShort.style.transform = `translate(-50%, -100%) rotate(${confidenceRotation}deg)`;
+            }
+            
+            if (clockStatus) {
+                clockStatus.innerHTML = `
+                    <div style="font-size: 16px; font-weight: 600; color: #00d4ff;">当前经济周期: ${phase}</div>
+                `;
+            }
+        }
+        
+        // 格式化数字
+        function formatNumber(num) {
+            if (num === null || num === undefined || num === '') return '-';
+            return typeof num === 'number' ? num.toFixed(2) : num;
+        }
+        
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宏观经济数据编辑</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2em;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .nav-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        
+        .nav-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .nav-btn.secondary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .control-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .search-box {
+            padding: 10px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+            width: 250px;
+        }
+        
+        .search-box::placeholder {
+            color: #aaa;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+        
+        .table-container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            overflow-x: auto;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        
+        th, td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            white-space: nowrap;
+        }
+        
+        th {
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th:hover {
+            background: rgba(0, 212, 255, 0.3);
+            cursor: pointer;
+        }
+        
+        tr:nth-child(even) {
+            background: rgba(255,255,255,0.03);
+        }
+        
+        tr:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        tr.editing {
+            background: rgba(0, 212, 255, 0.15);
+        }
+        
+        td.editable {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        td.editable:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+        
+        .edit-input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #00d4ff;
+            border-radius: 4px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .edit-input:focus {
+            outline: none;
+            box-shadow: 0 0 5px rgba(0, 212, 255, 0.5);
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+        
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        
+        .action-btn.edit {
+            background: #4facfe;
+            color: white;
+        }
+        
+        .action-btn.save {
+            background: #38ef7d;
+            color: white;
+        }
+        
+        .action-btn.cancel {
+            background: #ff416c;
+            color: white;
+        }
+        
+        .action-btn.delete {
+            background: #ff416c;
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+        
+        .page-btn {
+            padding: 8px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .page-btn:hover:not(:disabled) {
+            background: rgba(0, 212, 255, 0.3);
+            border-color: #00d4ff;
+        }
+        
+        .page-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        .page-btn.active {
+            background: #00d4ff;
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+        
+        .page-info {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .page-size-select {
+            padding: 8px 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+        }
+        
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #00d4ff;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 1.3em;
+            color: #00d4ff;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: #aaa;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .modal-close:hover {
+            color: #ff416c;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 13px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+        
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        
+        .sort-icon {
+            margin-left: 5px;
+            font-size: 10px;
+        }
+        
+        .changed {
+            background: rgba(255, 193, 7, 0.2) !important;
+        }
+        
+        .new-row {
+            background: rgba(56, 239, 125, 0.2) !important;
+        }
+        
+        .deleted {
+            background: rgba(255, 65, 108, 0.2) !important;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 2000;
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .toast.error {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        }
+        
+        .section-title {
+            color: #00d4ff;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 20px 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 宏观经济数据编辑</h1>
+        
+        <div class="nav-bar">
+            <a href="macro_analysis.html" class="nav-btn primary">📈 图表分析</a>
+            <a href="data_editor.html" class="nav-btn secondary">📝 数据编辑</a>
+        </div>
+        
+        <div class="control-panel">
+            <div class="control-group">
+                <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
+                <button class="btn btn-primary" onclick="document.getElementById('jsonFileInput').click()">📁 加载 JSON 文件</button>
+                <button class="btn btn-info" onclick="saveChanges()">💾 保存修改</button>
+                <button class="btn btn-warning" onclick="exportData()">📥 导出数据</button>
+                <button class="btn btn-danger" onclick="autoUpdateMonthly()" title="自动从宏观报告最新表格采集上个月数据并更新">📅 更新月度数据</button>
+                <button class="btn btn-danger" onclick="clearData()">🗑️ 清除数据</button>
+            </div>
+            <div class="control-group">
+                <input type="text" class="search-box" id="searchBox" placeholder="🔍 搜索日期或数值..." oninput="handleSearch()">
+            </div>
+            <div class="stats-bar">
+                <span>总记录：<strong id="totalCount">0</strong></span>
+                <span>已修改：<strong id="modifiedCount">0</strong></span>
+                <span>新增：<strong id="newCount">0</strong></span>
+                <span>删除：<strong id="deletedCount">0</strong></span>
+            </div>
+        </div>
+        
+        <div id="loadingMsg" class="loading">正在加载数据...</div>
+        
+        <div id="tableArea" class="hidden">
+            <div class="table-container">
+                <table id="dataTable">
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            
+            <div class="pagination">
+                <button class="page-btn" onclick="goToPage(1)">首页</button>
+                <button class="page-btn" onclick="goToPage(currentPage - 1)">上一页</button>
+                <span class="page-info">
+                    第 <span id="currentPage">1</span> / <span id="totalPages">1</span> 页
+                </span>
+                <button class="page-btn" onclick="goToPage(currentPage + 1)">下一页</button>
+                <button class="page-btn" onclick="goToPage(totalPages)">末页</button>
+                <select class="page-size-select" id="pageSize" onchange="changePageSize()">
+                    <option value="10">10 条/页</option>
+                    <option value="20">20 条/页</option>
+                    <option value="50">50 条/页</option>
+                    <option value="100">100 条/页</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑模态框 -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">添加记录</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal()">取消</button>
+                <button class="btn btn-success" onclick="saveModalData()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 月度数据更新模态框 -->
+    <div class="modal" id="monthlyUpdateModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="monthlyUpdateTitle">更新月度数据</h3>
+                <button class="modal-close" onclick="closeMonthlyUpdateModal()">&times;</button>
+            </div>
+            <div id="monthlyUpdateBody" style="max-height: 60vh; overflow-y: auto;"></div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeMonthlyUpdateModal()">取消</button>
+                <button class="btn btn-success" onclick="saveMonthlyUpdateData()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let rawData = [];
+        let filteredData = [];
+        let columns = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalPages = 1;
+        let editingRow = null;
+        let editingCell = null;
+        let sortColumn = null;
+        let sortDirection = 'asc';
+        
+        // 修改追踪
+        let modifiedRows = new Set();
+        let newRows = new Set();
+        let deletedRows = new Set();
+        let originalData = new Map();
+        
+        // 记录导入的文件名和文件句柄
+        let importedFileName = null;
+        let importedFileHandle = null;
+        
+        // Data.json 的完整字段定义（使用 JSON 文件中的实际字段名）
+        const DATA_FIELDS = [
+            '日期',
+            'PMI就业',
+            'PMIPMI就业百分位',
+            'PMIPMI就业因子',
+            'PMIPMI就业因子6m',
+            '全社会用电量',
+            '全社会用电量同比增长',
+            '全社会用电量同比增长百分位',
+            '全社会用电量同比增长因子',
+            '全社会用电量同比增长因子6m',
+            '当月进口额',
+            '当月进口额同比增长',
+            '当月进口额同比增长百分位',
+            '当月进口额同比增长因子',
+            '当月进口额同比增长因子6m',
+            '国房景气指数',
+            '国房景气指数指数当月值百分位',
+            '国房景气指数指数当月值因子',
+            '国房景气指数当月值因子6m',
+            '核心CPI:当月同比',
+            '核心CPI:当月同比百分位',
+            '核心CPI:当月同比因子',
+            '核心CPI:当月同比因子6m',
+            '实体因子',
+            '「城市综合物价指数UCPI」',
+            '「城市综合物价指数UCPI」百分位',
+            '「城市综合物价指数UCPI」因子',
+            '通胀因子',
+            '货币流向（m1-m2）',
+            '货币流向（m1-m2）百分位',
+            '货币流向（m1-m2）因子',
+            '信心因子',
+            '实体因子原始',
+            '通胀因子原始',
+            '信心因子原始',
+            'PMI供需关系（新订单-产成品库存）',
+            'PMI供需关系）百分位',
+            'PMI供需关系）因子',
+            '上证指数收盘价（月）',
+            '上证指数百分位',
+            '上证指数因子',
+            '沪深300收盘价',
+            '5年LPR',
+            '50城租金回报率(%)',
+            '首套利率',
+            '一线城市平均(%)',
+            '上海租金回报率(%)',
+            '5年期定存',
+            '10年国债',
+            '房价'
+        ];
+        
+        // 字段名称映射（用于显示）
+        const FIELD_DISPLAY_NAMES = {
+            '实体 因子原始': '实体因子原始',
+            'PMI 供需关系（新订单 - 产成品库存）': 'PMI 供需关系',
+            'PMI 供需关系）百分位': 'PMI 供需关系百分位',
+            'PMI 供需关系）因子': 'PMI 供需关系因子'
+        };
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 优先从服务器加载最新 Data.json
+            let dataFromServer = null;
+            try {
+                const resp = await fetch('Data.json', { cache: 'no-store' });
+                if (resp.ok) {
+                    dataFromServer = await resp.json();
+                    console.log('从服务器加载 Data.json，数据长度:', dataFromServer.length);
+                }
+            } catch (e) {
+                console.log('无法从服务器加载 Data.json，回退到 localStorage:', e.message);
+            }
+
+            const storedData = dataFromServer ? JSON.stringify(dataFromServer) : localStorage.getItem('macroData');
+            if (storedData) {
+                try {
+                    console.log('从 localStorage 加载数据');
+                    let data = JSON.parse(storedData);
+                    
+                    // 清理所有字段名中的空格（兼容旧数据）
+                    data = data.map(row => {
+                        const cleanedRow = {};
+                        Object.keys(row).forEach(key => {
+                            const cleanedKey = key.trim();
+                            cleanedRow[cleanedKey] = row[key];
+                        });
+                        return cleanedRow;
+                    });
+                    
+                    rawData = data.sort((a, b) => new Date(a['日期']) - new Date(b['日期']));
+                    filteredData = [...rawData];
+                    
+                    // 使用 DATA_FIELDS 定义的字段顺序，确保与 Data.json 结构一致
+                    columns = [...DATA_FIELDS];
+                    console.log('使用 DATA_FIELDS 定义的字段顺序:', columns);
+                    console.log('列数:', columns.length);
+                    
+                    // 保存原始数据副本
+                    originalData.clear();
+                    rawData.forEach((row, index) => {
+                        originalData.set(index, JSON.parse(JSON.stringify(row)));
+                    });
+                    
+                    // 保存到 localStorage（覆盖旧数据，使用正确的字段名）
+                    localStorage.setItem('macroData', JSON.stringify(rawData));
+                    localStorage.setItem('macroDataTimestamp', Date.now().toString());
+                    console.log('数据已保存到 localStorage，已清理字段名空格');
+                    
+                    resetChanges();
+                    renderTable();
+                    updateStats();
+                    showLoading(false);
+                    console.log('数据加载成功');
+                } catch (error) {
+                    console.error('从 localStorage 加载数据失败:', error);
+                    showLoading(true);
+                }
+            } else {
+                showLoading(true);
+            }
+        });
+        
+        // 显示/隐藏加载
+        function showLoading(show) {
+            const loadingMsg = document.getElementById('loadingMsg');
+            const tableArea = document.getElementById('tableArea');
+            
+            if (show) {
+                loadingMsg.classList.remove('hidden');
+                tableArea.classList.add('hidden');
+            } else {
+                loadingMsg.classList.add('hidden');
+                tableArea.classList.remove('hidden');
+            }
+        }
+        
+        // 渲染表格
+        function renderTable() {
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const pageData = filteredData.slice(start, end);
+            
+            // 调试：检查第一行数据和 columns
+            if (pageData.length > 0 && currentPage === 1) {
+                console.log('渲染表格 - 第一行数据:', pageData[0]);
+                console.log('渲染表格 - columns[1]:', columns[1]);
+                console.log('渲染表格 - pageData[0][columns[1]]:', pageData[0][columns[1]]);
+                console.log('渲染表格 - filteredData[0]:', filteredData[0]);
+                console.log('渲染表格 - rawData[0]:', rawData[0]);
+                console.log('渲染表格 - rawData[0][columns[1]]:', rawData[0][columns[1]]);
+                console.log('渲染表格 - filteredData === rawData:', filteredData === rawData);
+            }
+            
+            // 渲染表头
+            const thead = document.getElementById('tableHead');
+            thead.innerHTML = `
+                <tr>
+                    <th>操作</th>
+                    ${columns.map(col => `
+                        <th onclick="sortByColumn('${col}')">
+                            ${FIELD_DISPLAY_NAMES[col] || col}
+                            ${sortColumn === col ? `<span class="sort-icon">${sortDirection === 'asc' ? '▲' : '▼'}</span>` : ''}
+                        </th>
+                    `).join('')}
+                </tr>
+            `;
+            
+            // 渲染表体
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = pageData.map((row, index) => {
+                const realIndex = start + index;
+                const isModified = modifiedRows.has(realIndex);
+                const isNew = newRows.has(realIndex);
+                const isDeleted = deletedRows.has(realIndex);
+                
+                if (isDeleted) return '';
+                
+                return `
+                    <tr class="${isModified ? 'changed' : ''} ${isNew ? 'new-row' : ''}" data-index="${realIndex}">
+                        <td>
+                            <div class="action-btns">
+                                <button class="action-btn edit" onclick="editRow(${realIndex})">编辑</button>
+                                <button class="action-btn delete" onclick="deleteRow(${realIndex})">删除</button>
+                            </div>
+                        </td>
+                        ${columns.map(col => `
+                            <td class="editable ${isModified && originalData.get(realIndex)?.[col] !== row[col] ? 'changed' : ''}" 
+                                onclick="editCell(${realIndex}, '${col}')"
+                                data-row="${realIndex}" data-col="${col}">
+                                ${formatValue(row[col])}
+                            </td>
+                        `).join('')}
+                    </tr>
+                `;
+            }).join('');
+            
+            updatePagination();
+        }
+        
+        // 格式化值
+        function formatValue(value) {
+            if (value === null || value === undefined || value === '') return '-';
+            if (typeof value === 'number') return value.toFixed(2);
+            return value;
+        }
+        
+        // 更新分页
+        function updatePagination() {
+            totalPages = Math.ceil(filteredData.length / pageSize) || 1;
+            currentPage = Math.min(currentPage, totalPages);
+            
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('totalPages').textContent = totalPages;
+        }
+        
+        // 分页跳转
+        function goToPage(page) {
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+        
+        // 改变每页条数
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSize').value);
+            currentPage = 1;
+            renderTable();
+        }
+        
+        // 排序
+        function sortByColumn(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'asc';
+            }
+            
+            filteredData.sort((a, b) => {
+                let valA = a[column];
+                let valB = b[column];
+                
+                if (!isNaN(parseFloat(valA)) && !isNaN(parseFloat(valB))) {
+                    valA = parseFloat(valA);
+                    valB = parseFloat(valB);
+                }
+                
+                if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+                if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+            
+            renderTable();
+        }
+        
+        // 搜索
+        function handleSearch() {
+            const keyword = document.getElementById('searchBox').value.toLowerCase();
+            
+            if (!keyword) {
+                filteredData = [...rawData];
+            } else {
+                filteredData = rawData.filter(row => {
+                    return Object.values(row).some(val => 
+                        String(val).toLowerCase().includes(keyword)
+                    );
+                });
+            }
+            
+            currentPage = 1;
+            renderTable();
+        }
+        
+        // 编辑单元格
+        function editCell(rowIndex, col) {
+            if (editingCell) return;
+            
+            const cell = document.querySelector(`td[data-row="${rowIndex}"][data-col="${col}"]`);
+            const currentValue = rawData[rowIndex][col];
+            
+            editingCell = { rowIndex, col, cell };
+            
+            cell.innerHTML = `<input type="text" class="edit-input" value="${currentValue}" onblur="saveCellEdit()" onkeydown="handleCellKeydown(event)">`;
+            cell.querySelector('input').focus();
+            cell.querySelector('input').select();
+        }
+        
+        // 保存单元格编辑
+        function saveCellEdit() {
+            if (!editingCell) return;
+            
+            const { rowIndex, col, cell } = editingCell;
+            const input = cell.querySelector('input');
+            const newValue = input.value;
+            
+            let parsedValue = newValue;
+            if (!isNaN(parseFloat(newValue)) && newValue !== '') {
+                parsedValue = parseFloat(newValue);
+            }
+            
+            const originalValue = originalData.get(rowIndex)?.[col];
+            if (originalValue !== parsedValue) {
+                modifiedRows.add(rowIndex);
+            }
+            
+            rawData[rowIndex][col] = parsedValue;
+            filteredData = [...rawData];
+            
+            editingCell = null;
+            renderTable();
+            updateStats();
+        }
+        
+        // 单元格键盘事件
+        function handleCellKeydown(event) {
+            if (event.key === 'Enter') {
+                saveCellEdit();
+            } else if (event.key === 'Escape') {
+                editingCell = null;
+                renderTable();
+            }
+        }
+        
+        // 编辑整行
+        function editRow(rowIndex) {
+            editingRow = rowIndex;
+            showEditModal(rowIndex);
+        }
+        
+        // 删除行
+        function deleteRow(rowIndex) {
+            if (confirm('确定要删除这条记录吗？')) {
+                const deletedRow = rawData[rowIndex];
+                
+                rawData.splice(rowIndex, 1);
+                filteredData = [...rawData];
+                
+                const newOriginalData = new Map();
+                rawData.forEach((row, index) => {
+                    newOriginalData.set(index, originalData.get(index) || JSON.parse(JSON.stringify(row)));
+                });
+                originalData = newOriginalData;
+                
+                deletedRows.add(rowIndex);
+                
+                updateStats();
+                renderTable();
+                showToast('记录已删除，请点击"保存修改"按钮保存', 'success');
+            }
+        }
+        
+        // 初始化文件输入事件
+        document.getElementById('jsonFileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                console.log('开始加载 JSON 文件:', file.name);
+                
+                showLoading(true);
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        console.log('文件读取完成，开始解析 JSON');
+                        const data = JSON.parse(e.target.result);
+                        console.log('JSON 解析成功，数据长度:', data.length);
+                        
+                        importedFileName = file.name;
+                        console.log('导入的文件名:', importedFileName);
+                        
+                        if (!Array.isArray(data)) {
+                            throw new Error('JSON 文件格式错误：数据不是数组');
+                        }
+                        
+                        // 清理所有字段名中的空格，确保与 DATA_FIELDS 一致
+                        rawData = data.map(row => {
+                            const cleanedRow = {};
+                            Object.keys(row).forEach(key => {
+                                const cleanedKey = key.trim();
+                                cleanedRow[cleanedKey] = row[key];
+                            });
+                            return cleanedRow;
+                        }).sort((a, b) => new Date(a['日期']) - new Date(b['日期']));
+                        
+                        filteredData = [...rawData];
+                        console.log('数据排序完成，排序后长度:', rawData.length);
+                        
+                        // 使用 DATA_FIELDS 定义的字段顺序，确保与 Data.json 结构一致
+                        columns = [...DATA_FIELDS];
+                        console.log('使用 DATA_FIELDS 定义的字段顺序:', columns);
+                        console.log('列数:', columns.length);
+                        
+                        originalData.clear();
+                        rawData.forEach((row, index) => {
+                            originalData.set(index, JSON.parse(JSON.stringify(row)));
+                        });
+                        console.log('保存原始数据副本完成');
+                        
+                        resetChanges();
+                        console.log('重置修改状态完成');
+                        
+                        renderTable();
+                        console.log('渲染表格完成');
+                        
+                        updateStats();
+                        console.log('更新统计完成');
+                        
+                        localStorage.setItem('macroData', JSON.stringify(rawData));
+                        localStorage.setItem('macroDataTimestamp', Date.now().toString());
+                        
+                        console.log('数据已保存到 localStorage');
+                        
+                        showLoading(false);
+                        console.log('显示表格区域完成');
+                        
+                        showToast('JSON 文件加载成功', 'success');
+                        console.log('JSON 文件加载成功');
+                    } catch (error) {
+                        showLoading(false);
+                        showToast('JSON 文件格式错误', 'error');
+                        console.error('JSON 解析错误:', error);
+                    } finally {
+                        document.getElementById('jsonFileInput').value = '';
+                        console.log('重置文件输入');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+        
+        // 显示编辑模态框
+        function showEditModal(rowIndex) {
+            const row = rawData[rowIndex];
+            document.getElementById('modalTitle').textContent = '编辑记录';
+            
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = columns.map(col => `
+                <div class="form-group">
+                    <label class="form-label">${FIELD_DISPLAY_NAMES[col] || col}</label>
+                    <input type="text" class="form-input" id="field_${col}" value="${row[col] || ''}">
+                </div>
+            `).join('');
+            
+            document.getElementById('editModal').classList.add('show');
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('show');
+            editingRow = null;
+        }
+        
+        // 保存模态框数据
+        function saveModalData() {
+            const newData = {};
+            columns.forEach(col => {
+                let value = document.getElementById(`field_${col}`).value;
+                
+                if (!isNaN(parseFloat(value)) && value !== '') {
+                    value = parseFloat(value);
+                }
+                
+                newData[col] = value;
+            });
+            
+            if (editingRow !== null) {
+                rawData[editingRow] = newData;
+                modifiedRows.add(editingRow);
+                
+                filteredData = [...rawData];
+                closeModal();
+                renderTable();
+                updateStats();
+                showToast('保存成功', 'success');
+            }
+        }
+        
+        // 清除数据
+        function clearData() {
+            if (confirm('确定要清除所有数据吗？此操作不可恢复。')) {
+                rawData = [];
+                filteredData = [];
+                columns = [...DATA_FIELDS];
+                
+                modifiedRows.clear();
+                newRows.clear();
+                deletedRows.clear();
+                originalData.clear();
+                
+                localStorage.removeItem('macroData');
+                localStorage.removeItem('macroDataTimestamp');
+                
+                renderTable();
+                updateStats();
+                
+                showLoading(true);
+                
+                showToast('数据已清除', 'success');
+            }
+        }
+        
+        // 保存所有修改
+        async function saveChanges() {
+            console.log('开始保存数据，数据长度:', rawData.length);
+            
+            // 重新计算所有 6 个月因子
+            recalculateAll6MFactors();
+            
+            console.log('6M 因子计算完成，检查 4 月数据:');
+            const aprilData = rawData.find(r => r['日期'] === '2026/4/1');
+            if (aprilData) {
+                console.log('4 月数据存在:', aprilData);
+            } else {
+                console.error('4 月数据不存在！');
+            }
+            
+            // 保存到 localStorage
+            localStorage.setItem('macroData', JSON.stringify(rawData));
+            localStorage.setItem('macroDataTimestamp', Date.now().toString());
+            
+            // 触发 localStorage 变化事件，通知图表页面
+            window.dispatchEvent(new Event('storage'));
+            
+            if (modifiedRows.size === 0 && deletedRows.size === 0 && newRows.size === 0) {
+                showToast('数据已保存到 localStorage', 'success');
+                return;
+            }
+            
+            resetChanges();
+            renderTable();
+            updateStats();
+            
+            console.log('保存完成，表格已重新渲染');
+            showToast('数据已保存到 localStorage', 'success');
+        }
+        
+        // 下载修改后的文件
+        function downloadModifiedFile() {
+            const dataStr = JSON.stringify(rawData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            if (importedFileName) {
+                const baseName = importedFileName.replace('.json', '');
+                a.download = `${baseName}_已修改.json`;
+            } else {
+                a.download = `宏观经济数据_编辑后_${new Date().toISOString().split('T')[0]}.json`;
+            }
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('修改已下载，请手动覆盖原文件', 'success');
+        }
+        
+        // 导出数据
+        function exportData() {
+            const dataStr = JSON.stringify(rawData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `宏观经济数据_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('数据已导出', 'success');
+        }
+        
+        // 重置修改状态
+        function resetChanges() {
+            modifiedRows.clear();
+            newRows.clear();
+            deletedRows.clear();
+        }
+        
+        // 更新统计
+        function updateStats() {
+            document.getElementById('totalCount').textContent = rawData.length;
+            document.getElementById('modifiedCount').textContent = modifiedRows.size;
+            document.getElementById('newCount').textContent = newRows.size;
+            document.getElementById('deletedCount').textContent = deletedRows.size;
+        }
+        
+        // 显示 Toast
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        // ==================== 月度数据更新功能 ====================
+        
+        let currentUpdateYear = 0;
+        let currentUpdateMonth = 0;
+        let currentUpdateDate = '';
+        
+        // 关闭月度数据更新模态框
+        function closeMonthlyUpdateModal() {
+            document.getElementById('monthlyUpdateModal').classList.remove('show');
+        }
+        
+        // 显示月度数据更新模态框
+        function showMonthlyUpdateModal(year, month, date) {
+            currentUpdateYear = year;
+            currentUpdateMonth = month;
+            currentUpdateDate = date;
+            
+            const modalBody = document.getElementById('monthlyUpdateBody');
+            modalBody.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <h4 style="color: #00d4ff; margin-bottom: 15px;">${year}年${month}月 数据输入</h4>
+                    <p style="color: #aaa; font-size: 14px; margin-bottom: 20px;">请输入以下各项数据</p>
+                </div>
+                
+                <div class="section-title">PMI 数据</div>
+                <div class="form-group">
+                    <label class="form-label">* PMI就业</label>
+                    <input type="number" class="form-input" id="input_pmi_employment" placeholder="例如：48.5" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* PMI 供需关系（新订单 - 产成品库存）</label>
+                    <input type="number" class="form-input" id="input_pmi_supply_demand" placeholder="例如：3.5" step="0.1">
+                </div>
+                
+                <div class="section-title">实体经济数据</div>
+                <div class="form-group">
+                    <label class="form-label">* 全社会用电量（单位：亿千瓦时）</label>
+                    <input type="number" class="form-input" id="input_electricity_value" placeholder="例如：8273" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 全社会用电量同比增长（单位：%）</label>
+                    <input type="number" class="form-input" id="input_electricity_growth" placeholder="例如：6.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 当月进口额（单位：亿元）</label>
+                    <input type="number" class="form-input" id="input_import_value" placeholder="例如：2699" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 当月进口额同比增长（单位：%）</label>
+                    <input type="number" class="form-input" id="input_import_growth" placeholder="例如：27.8" step="0.1">
+                </div>
+                
+                <div class="section-title">房地产数据</div>
+                <div class="form-group">
+                    <label class="form-label">* 国房景气指数</label>
+                    <input type="number" class="form-input" id="input_real_estate" placeholder="例如：93.8" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 房价</label>
+                    <input type="number" class="form-input" id="input_house_price" placeholder="例如：5154.9" step="0.1">
+                </div>
+                
+                <div class="section-title">通胀数据</div>
+                <div class="form-group">
+                    <label class="form-label">* 核心 CPI:当月同比（单位：%）</label>
+                    <input type="number" class="form-input" id="input_core_cpi" placeholder="例如：1.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 「城市综合物价指数 UCPI」</label>
+                    <input type="number" class="form-input" id="input_ucpi" placeholder="例如：-0.88" step="0.01">
+                </div>
+                
+                <div class="section-title">货币数据</div>
+                <div class="form-group">
+                    <label class="form-label">* 货币流向（m1-m2）（单位：%）</label>
+                    <input type="number" class="form-input" id="input_money_flow" placeholder="例如：-3.4" step="0.1">
+                </div>
+                
+                <div class="section-title">金融市场数据</div>
+                <div class="form-group">
+                    <label class="form-label">* 上证指数收盘价（月）</label>
+                    <input type="number" class="form-input" id="input_sh_index" placeholder="例如：3891.86" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 沪深 300 收盘价</label>
+                    <input type="number" class="form-input" id="input_hs300" placeholder="例如：4450" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">* 5年LPR (%)</label>
+                    <input type="number" class="form-input" id="input_lpr1000" placeholder="例如：3.5" step="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">50城租金回报率 (%)</label>
+                    <input type="number" class="form-input" id="input_rent_yield" placeholder="例如：2.42" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">一线城市平均 (%)</label>
+                    <input type="number" class="form-input" id="input_tier1_avg" placeholder="例如：1.88" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">5 年期定存</label>
+                    <input type="number" class="form-input" id="input_5y_deposit" placeholder="例如：1.55" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">10 年国债</label>
+                    <input type="number" class="form-input" id="input_10y_bond" placeholder="例如：1.82" step="0.01">
+                </div>
+            `;
+            
+            document.getElementById('monthlyUpdateModal').classList.add('show');
+        }
+        
+        // 自动更新月度数据：调用本地后端从宏观报告最新表格采集上个月数据
+        async function autoUpdateMonthly() {
+            if (rawData.length === 0) {
+                showToast('请先通过 JSON 文件加载数据', 'error');
+                return;
+            }
+            if (!confirm('将从宏观报告最新表格自动采集上一个月数据并更新 Data.json，确定执行？')) return;
+            const btn = document.querySelector('button[onclick="autoUpdateMonthly()"]');
+            if (btn) btn.disabled = true;
+            showLoading(true);
+            try {
+                const resp = await fetch('/api/monthly-update', { method: 'POST' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const result = await resp.json();
+                if (result.ok) {
+                    let msg = `✅ 数据更新完成！`;
+                    if (result.excel) msg += `\n📂 源: ${result.excel}`;
+                    if (result.latest_date) msg += `\n📅 最新: ${result.latest_date}`;
+                    if (result.records) msg += `\n📊 共 ${result.records} 条记录`;
+                    showToast(msg, 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showLoading(false);
+                    showToast('更新失败：' + result.msg, 'error');
+                }
+            } catch (e) {
+                showLoading(false);
+                showToast('无法连接本地服务，请通过 http://127.0.0.1:8899 访问页面后重试', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+        
+        // 更新月度数据（手动模式，保留备用）
+        // 更新月度数据
+        async function updateMonthlyData() {
+            if (rawData.length === 0) {
+                showToast('请先通过 JSON 文件加载数据', 'error');
+                return;
+            }
+            
+            const lastRow = rawData[rawData.length - 1];
+            const lastDate = lastRow['日期'];
+            
+            const parts = lastDate.split('/');
+            if (parts.length !== 3) {
+                showToast('日期格式错误', 'error');
+                return;
+            }
+            
+            const year = parseInt(parts[0]);
+            const month = parseInt(parts[1]);
+            const day = parseInt(parts[2]);
+            
+            let nextYear = year;
+            let nextMonth = month + 1;
+            if (nextMonth > 12) {
+                nextMonth = 1;
+                nextYear++;
+            }
+            
+            const nextDate = `${nextYear}/${nextMonth}/${day}`;
+            
+            const existingIndex = rawData.findIndex(row => row['日期'] === nextDate);
+            if (existingIndex !== -1) {
+                showToast(`${nextDate} 的数据已存在，将更新所有数据`, 'warning');
+            }
+            
+            showMonthlyUpdateModal(nextYear, nextMonth, nextDate);
+        }
+        
+        // 保存月度数据更新
+        async function saveMonthlyUpdateData() {
+            const pmiEmployment = parseFloat(document.getElementById('input_pmi_employment').value);
+            const pmiSupplyDemand = parseFloat(document.getElementById('input_pmi_supply_demand').value);
+            const electricityValue = parseFloat(document.getElementById('input_electricity_value').value);
+            const electricityGrowth = parseFloat(document.getElementById('input_electricity_growth').value);
+            const importValue = parseFloat(document.getElementById('input_import_value').value);
+            const importGrowth = parseFloat(document.getElementById('input_import_growth').value);
+            const realEstateIndex = parseFloat(document.getElementById('input_real_estate').value);
+            const coreCPI = parseFloat(document.getElementById('input_core_cpi').value);
+            const ucpi = parseFloat(document.getElementById('input_ucpi').value);
+            const moneyFlow = parseFloat(document.getElementById('input_money_flow').value);
+            const shIndex = parseFloat(document.getElementById('input_sh_index').value);
+            const hs300 = parseFloat(document.getElementById('input_hs300').value);
+            const housePrice = parseFloat(document.getElementById('input_house_price').value);
+            const lpr1000 = parseFloat(document.getElementById('input_lpr1000').value);
+            const rentYield = parseFloat(document.getElementById('input_rent_yield').value);
+            const tier1Avg = parseFloat(document.getElementById('input_tier1_avg').value);
+            const deposit5y = parseFloat(document.getElementById('input_5y_deposit').value);
+            const bond10y = parseFloat(document.getElementById('input_10y_bond').value);
+            
+            const requiredFields = [
+                { value: pmiEmployment, name: 'PMI就业' },
+                { value: pmiSupplyDemand, name: 'PMI 供需关系' },
+                { value: electricityValue, name: '全社会用电量' },
+                { value: electricityGrowth, name: '全社会用电量同比增长' },
+                { value: importValue, name: '当月进口额' },
+                { value: importGrowth, name: '当月进口额同比增长' },
+                { value: realEstateIndex, name: '国房景气指数' },
+                { value: coreCPI, name: '核心 CPI' },
+                { value: ucpi, name: '城市综合物价指数 UCPI' },
+                { value: moneyFlow, name: '货币流向' },
+                { value: shIndex, name: '上证指数' },
+                { value: hs300, name: '沪深 300' },
+                { value: housePrice, name: '房价' },
+                { value: lpr1000, name: '5年LPR' }
+            ];
+            
+            for (const field of requiredFields) {
+                if (isNaN(field.value)) {
+                    showToast(`请输入有效的${field.name}数值`, 'error');
+                    return;
+                }
+            }
+            
+            closeMonthlyUpdateModal();
+            showLoading(true);
+            
+            try {
+                // 计算百分位和因子
+                const pmiEmploymentPercentile = calculatePercentile(pmiEmployment, 
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['PMI就业']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const pmiEmploymentFactor = calculateFactor(pmiEmploymentPercentile);
+                
+                const pmiSupplyDemandPercentile = calculatePercentile(pmiSupplyDemand,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['PMI 供需关系（新订单 - 产成品库存）']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const pmiSupplyDemandFactor = calculateFactor(pmiSupplyDemandPercentile);
+                
+                const electricityPercentile = calculatePercentile(electricityGrowth,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['全社会用电量同比增长']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const electricityFactor = calculateFactor(electricityPercentile);
+                
+                const importPercentile = calculatePercentile(importGrowth,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['当月进口额同比增长']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const importFactor = calculateFactor(importPercentile);
+                
+                const realEstatePercentile = calculatePercentile(realEstateIndex,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['国房景气指数']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const realEstateFactor = calculateFactor(realEstatePercentile);
+                
+                const coreCPIPercentile = calculatePercentile(coreCPI,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['核心 CPI:当月同比']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const coreCPIFactor = calculateFactor(coreCPIPercentile);
+                
+                const ucpiPercentile = calculatePercentile(ucpi,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['「城市综合物价指数 UCPI」']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const ucpiFactor = calculateFactor(ucpiPercentile);
+                
+                const moneyFlowPercentile = calculatePercentile(moneyFlow,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['货币流向（m1-m2）']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const moneyFlowFactor = calculateFactor(moneyFlowPercentile);
+                
+                const shIndexPercentile = calculatePercentile(shIndex,
+                    rawData.filter(r => r['日期'] !== currentUpdateDate).map(r => r['上证指数收盘价（月）']).filter(v => v != null && v !== '' && !isNaN(v)));
+                const shIndexFactor = calculateFactor(shIndexPercentile);
+                
+                // 计算综合因子
+                const entityFactor = parseFloat(((pmiEmploymentFactor + electricityFactor + importFactor) / 3).toFixed(2));
+                const inflationFactor = parseFloat(((coreCPIFactor + ucpiFactor) / 2).toFixed(2));
+                const confidenceFactor = parseFloat(((moneyFlowFactor + realEstateFactor) / 2).toFixed(2));
+                
+                const existingIndex = rawData.findIndex(row => row['日期'] === currentUpdateDate);
+                let targetIndex;
+                
+                // 删除重复的数据（如果有）
+                const duplicateIndices = [];
+                for (let i = existingIndex + 1; i < rawData.length; i++) {
+                    if (rawData[i]['日期'] === currentUpdateDate) {
+                        duplicateIndices.push(i);
+                    }
+                }
+                // 从后往前删除重复项
+                for (let i = duplicateIndices.length - 1; i >= 0; i--) {
+                    rawData.splice(duplicateIndices[i], 1);
+                    console.log(`删除重复数据：索引 ${duplicateIndices[i]}`);
+                }
+                
+                if (existingIndex !== -1) {
+                    const existingRow = rawData[existingIndex];
+                    
+                    existingRow['PMI就业'] = pmiEmployment;
+                    existingRow['PMIPMI就业百分位'] = pmiEmploymentPercentile;
+                    existingRow['PMIPMI就业因子'] = pmiEmploymentFactor;
+                    existingRow['PMIPMI就业因子 6m'] = 0;
+                    
+                    existingRow['PMI 供需关系（新订单 - 产成品库存）'] = pmiSupplyDemand;
+                    existingRow['PMI 供需关系）百分位'] = pmiSupplyDemandPercentile;
+                    existingRow['PMI 供需关系）因子'] = pmiSupplyDemandFactor;
+                    
+                    existingRow['全社会用电量'] = electricityValue;
+                    existingRow['全社会用电量同比增长'] = electricityGrowth;
+                    existingRow['全社会用电量同比增长百分位'] = electricityPercentile;
+                    existingRow['全社会用电量同比增长因子'] = electricityFactor;
+                    existingRow['全社会用电量同比增长因子 6m'] = 0;
+                    
+                    existingRow['当月进口额'] = importValue;
+                    existingRow['当月进口额同比增长'] = importGrowth;
+                    existingRow['当月进口额同比增长百分位'] = importPercentile;
+                    existingRow['当月进口额同比增长因子'] = importFactor;
+                    existingRow['当月进口额同比增长因子 6m'] = 0;
+                    
+                    existingRow['国房景气指数'] = realEstateIndex;
+                    existingRow['国房景气指数指数当月值百分位'] = realEstatePercentile;
+                    existingRow['国房景气指数指数当月值因子'] = realEstateFactor;
+                    existingRow['国房景气指数当月值因子 6m'] = 0;
+                    
+                    existingRow['核心 CPI:当月同比'] = coreCPI;
+                    existingRow['核心 CPI:当月同比百分位'] = coreCPIPercentile;
+                    existingRow['核心 CPI:当月同比因子'] = coreCPIFactor;
+                    existingRow['核心 CPI:当月同比因子 6m'] = 0;
+                    
+                    existingRow['「城市综合物价指数 UCPI」'] = ucpi;
+                    existingRow['「城市综合物价指数 UCPI」百分位'] = ucpiPercentile;
+                    existingRow['「城市综合物价指数 UCPI」因子'] = ucpiFactor;
+                    
+                    existingRow['货币流向（m1-m2）'] = moneyFlow;
+                    existingRow['货币流向（m1-m2）百分位'] = moneyFlowPercentile;
+                    existingRow['货币流向（m1-m2）因子'] = moneyFlowFactor;
+                    
+                    existingRow['上证指数收盘价（月）'] = shIndex;
+                    existingRow['上证指数百分位'] = shIndexPercentile;
+                    existingRow['上证指数因子'] = shIndexFactor;
+                    
+                    existingRow['沪深 300 收盘价'] = hs300;
+                    existingRow['5年LPR'] = lpr1000;
+                    existingRow['房价'] = housePrice;
+                    
+                    existingRow['实体因子'] = entityFactor;
+                    existingRow['通胀因子'] = inflationFactor;
+                    existingRow['信心因子'] = confidenceFactor;
+                    
+                    existingRow['实体因子原始'] = '';
+                    existingRow['通胀因子原始'] = '';
+                    existingRow['信心因子原始'] = '';
+                    
+                    if (!isNaN(rentYield)) existingRow['50城租金回报率 (%)'] = rentYield;
+                    if (!isNaN(tier1Avg)) existingRow['一线城市平均 (%)'] = tier1Avg;
+                    if (!isNaN(deposit5y)) existingRow['5 年期定存'] = deposit5y;
+                    if (!isNaN(bond10y)) existingRow['10 年国债'] = bond10y;
+                    
+                    targetIndex = existingIndex;
+                } else {
+                    const newRow = {
+                        '日期': currentUpdateDate,
+                        'PMI就业': pmiEmployment,
+                        'PMIPMI就业百分位': pmiEmploymentPercentile,
+                        'PMIPMI就业因子': pmiEmploymentFactor,
+                        'PMIPMI就业因子 6m': 0,
+                        'PMI 供需关系（新订单 - 产成品库存）': pmiSupplyDemand,
+                        'PMI 供需关系）百分位': pmiSupplyDemandPercentile,
+                        'PMI 供需关系）因子': pmiSupplyDemandFactor,
+                        '全社会用电量': electricityValue,
+                        '全社会用电量同比增长': electricityGrowth,
+                        '全社会用电量同比增长百分位': electricityPercentile,
+                        '全社会用电量同比增长因子': electricityFactor,
+                        '全社会用电量同比增长因子 6m': 0,
+                        '当月进口额': importValue,
+                        '当月进口额同比增长': importGrowth,
+                        '当月进口额同比增长百分位': importPercentile,
+                        '当月进口额同比增长因子': importFactor,
+                        '当月进口额同比增长因子 6m': 0,
+                        '国房景气指数': realEstateIndex,
+                        '国房景气指数指数当月值百分位': realEstatePercentile,
+                        '国房景气指数指数当月值因子': realEstateFactor,
+                        '国房景气指数当月值因子 6m': 0,
+                        '核心 CPI:当月同比': coreCPI,
+                        '核心 CPI:当月同比百分位': coreCPIPercentile,
+                        '核心 CPI:当月同比因子': coreCPIFactor,
+                        '核心 CPI:当月同比因子 6m': 0,
+                        '实体因子': entityFactor,
+                        '「城市综合物价指数 UCPI」': ucpi,
+                        '「城市综合物价指数 UCPI」百分位': ucpiPercentile,
+                        '「城市综合物价指数 UCPI」因子': ucpiFactor,
+                        '通胀因子': inflationFactor,
+                        '货币流向（m1-m2）': moneyFlow,
+                        '货币流向（m1-m2）百分位': moneyFlowPercentile,
+                        '货币流向（m1-m2）因子': moneyFlowFactor,
+                        '信心因子': confidenceFactor,
+                        '实体因子原始': '',
+                        '通胀因子原始': '',
+                        '信心因子原始': '',
+                        '上证指数收盘价（月）': shIndex,
+                        '上证指数百分位': shIndexPercentile,
+                        '上证指数因子': shIndexFactor,
+                        '沪深 300 收盘价': hs300,
+                        '5年LPR': lpr1000,
+                        '房价': housePrice,
+                        '50城租金回报率 (%)': isNaN(rentYield) ? '' : rentYield,
+                        '一线城市平均 (%)': isNaN(tier1Avg) ? '' : tier1Avg,
+                        '5 年期定存': isNaN(deposit5y) ? '' : deposit5y,
+                        '10 年国债': isNaN(bond10y) ? '' : bond10y
+                    };
+                    
+                    rawData.push(newRow);
+                    targetIndex = rawData.length - 1;
+                    newRows.add(targetIndex);
+                    originalData.set(targetIndex, JSON.parse(JSON.stringify(newRow)));
+                }
+                
+                // 按日期排序数据
+                rawData.sort((a, b) => new Date(a['日期']) - new Date(b['日期']));
+                
+                recalculateAll6MFactors();
+                
+                filteredData = [...rawData];
+                currentPage = Math.ceil(rawData.length / pageSize);
+                
+                renderTable();
+                updateStats();
+                
+                console.log('月度数据更新完成，数据长度:', rawData.length);
+                console.log('当前页码:', currentPage);
+                console.log('4 月数据:', rawData.find(r => r['日期'] === '2026/4/1'));
+                
+                // 强制滚动到表格底部
+                setTimeout(() => {
+                    const tableBody = document.querySelector('#dataTable tbody');
+                    if (tableBody) {
+                        const lastRow = tableBody.lastElementChild;
+                        if (lastRow) {
+                            lastRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            // 高亮最后一行
+                            lastRow.style.backgroundColor = 'rgba(76, 175, 80, 0.3)';
+                            setTimeout(() => {
+                                lastRow.style.transition = 'background-color 2s';
+                                lastRow.style.backgroundColor = '';
+                            }, 2000);
+                        }
+                    }
+                }, 100);
+                
+                const tableArea = document.getElementById('tableArea');
+                const loadingMsg = document.getElementById('loadingMsg');
+                if (tableArea) tableArea.classList.remove('hidden');
+                if (loadingMsg) loadingMsg.classList.add('hidden');
+                
+                if (existingIndex !== -1) {
+                    showToast(`成功更新 ${currentUpdateDate} 的所有数据`, 'success');
+                } else {
+                    showToast(`成功添加 ${currentUpdateDate} 的所有数据`, 'success');
+                }
+                
+                localStorage.setItem('macroData', JSON.stringify(rawData));
+                localStorage.setItem('macroDataTimestamp', Date.now().toString());
+                
+            } catch (error) {
+                console.error('更新数据失败:', error);
+                showToast('更新数据失败：' + error.message, 'error');
+                showLoading(false);
+            }
+        }
+        
+        // 计算百分位
+        function calculatePercentile(value, historicalValues) {
+            if (!value || isNaN(value)) return 0;
+            
+            const sorted = [...historicalValues].filter(v => v !== null && v !== undefined && v !== '').sort((a, b) => a - b);
+            if (sorted.length === 0) return 0;
+            
+            const index = sorted.findIndex(v => v >= value);
+            if (index === -1) return 1;
+            return parseFloat((index / sorted.length).toFixed(3));
+        }
+        
+        // 计算因子
+        function calculateFactor(percentile) {
+            return parseFloat(((percentile - 0.5)).toFixed(3));
+        }
+        
+        // 重新计算所有 6 个月因子
+        function recalculateAll6MFactors() {
+            for (let i = 0; i < rawData.length; i++) {
+                const row = rawData[i];
+                
+                if (row['PMIPMI就业因子'] !== undefined && row['PMIPMI就业因子'] !== '') {
+                    row['PMIPMI就业因子 6m'] = calculate6MFactor(rawData, i, 'PMIPMI就业因子');
+                }
+                
+                if (row['全社会用电量同比增长因子'] !== undefined && row['全社会用电量同比增长因子'] !== '') {
+                    row['全社会用电量同比增长因子 6m'] = calculate6MFactor(rawData, i, '全社会用电量同比增长因子');
+                }
+                
+                if (row['当月进口额同比增长因子'] !== undefined && row['当月进口额同比增长因子'] !== '') {
+                    row['当月进口额同比增长因子 6m'] = calculate6MFactor(rawData, i, '当月进口额同比增长因子');
+                }
+                
+                if (row['国房景气指数指数当月值因子'] !== undefined && row['国房景气指数指数当月值因子'] !== '') {
+                    row['国房景气指数当月值因子 6m'] = calculate6MFactor(rawData, i, '国房景气指数指数当月值因子');
+                }
+                
+                if (row['核心 CPI:当月同比因子'] !== undefined && row['核心 CPI:当月同比因子'] !== '') {
+                    row['核心 CPI:当月同比因子 6m'] = calculate6MFactor(rawData, i, '核心 CPI:当月同比因子');
+                }
+            }
+        }
+        
+        // 计算 6 个月移动平均因子
+        function calculate6MFactor(data, index, field) {
+            const start = Math.max(0, index - 5);
+            const values = [];
+            console.log(`计算 ${field} 的 6M 因子，索引=${index}, 起始索引=${start}`);
+            for (let i = start; i <= index; i++) {
+                const val = data[i][field];
+                console.log(`  索引 ${i}, 日期=${data[i]['日期']}, ${field}=${val}`);
+                if (val !== undefined && val !== null && val !== '' && !isNaN(parseFloat(val))) {
+                    values.push(parseFloat(val));
+                }
+            }
+            console.log(`  有效值数量：${values.length}, 值：${values}`);
+            if (values.length === 0) return 0;
+            const avg = values.reduce((a, b) => a + b, 0) / values.length;
+            console.log(`  平均值：${avg.toFixed(3)}`);
+            return parseFloat(avg.toFixed(3));
+        }
+        
+        // 点击模态框外部关闭
+        document.getElementById('editModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('editModal')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

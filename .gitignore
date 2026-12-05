@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.Python
+
+# 临时调试脚本（以下划线开头的探针/测试脚本）
+_check_*.py
+_probe_*.py
+_test_*.py
+_verify_*.py
+
+# 历史数据快照（仓库只保留当前 Data.json 作为线上数据源）
+宏观经济数据_*.json
+
+# Excel 临时锁文件
+~$*
+
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini
