@@ -20,6 +20,10 @@ _verify_*.py
 # Excel 临时锁文件
 ~$*
 
+# 隧道工具本地二进制（已用 winget 安装，无需入库）
+cloudflared.exe
+ngrok*.exe
+
 # 系统文件
 Thumbs.db
 .DS_Store

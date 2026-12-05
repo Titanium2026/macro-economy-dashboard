@@ -1298,10 +1298,31 @@
             document.getElementById('monthlyUpdateModal').classList.add('show');
         }
         
+        // 线上环境（GitHub Pages）自动发现本地隧道地址；本地环境用相对路径
+        let cachedTunnelBase = null;
+        async function getApiBase() {
+            const host = window.location.hostname;
+            if (!host || host === 'localhost' || host === '127.0.0.1') return '';
+            if (cachedTunnelBase) return cachedTunnelBase;
+            try {
+                const r = await fetch('tunnel-url.json', { cache: 'no-store' });
+                if (r.ok) {
+                    const j = await r.json();
+                    cachedTunnelBase = (j.url || '').replace(/\/+$/, '');
+                }
+            } catch (e) { /* ignore */ }
+            return cachedTunnelBase || '';
+        }
+
         // 自动更新月度数据：调用本地后端从宏观报告最新表格采集上个月数据
         async function autoUpdateMonthly() {
             if (rawData.length === 0) {
                 showToast('请先通过 JSON 文件加载数据', 'error');
+                return;
+            }
+            const apiBase = await getApiBase();
+            if (window.location.hostname && !['localhost', '127.0.0.1'].includes(window.location.hostname) && !apiBase) {
+                showToast('未检测到本地隧道，请先在电脑上运行 start_tunnel.bat 并保持窗口打开', 'error');
                 return;
             }
             if (!confirm('将从宏观报告最新表格自动采集上一个月数据并更新 Data.json，确定执行？')) return;
@@ -1309,7 +1330,10 @@
             if (btn) btn.disabled = true;
             showLoading(true);
             try {
-                const resp = await fetch('/api/monthly-update', { method: 'POST' });
+                const resp = await fetch(apiBase + '/api/monthly-update', {
+                    method: 'POST',
+                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const result = await resp.json();
                 if (result.ok) {
@@ -1325,7 +1349,8 @@
                 }
             } catch (e) {
                 showLoading(false);
-                showToast('无法连接本地服务，请通过 http://127.0.0.1:8899 访问页面后重试', 'error');
+                const local = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+                showToast(local ? '无法连接本地服务，请确认 server.py 已启动' : '无法连接本地隧道，请确认电脑上 start_tunnel.bat 窗口仍开着', 'error');
             } finally {
                 if (btn) btn.disabled = false;
             }
