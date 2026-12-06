@@ -622,7 +622,66 @@
             '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
             '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
         ];
-        
+
+        // ===== 隧道/数据加载辅助（线上环境走带鉴权的隧道接口 /api/data）=====
+        let cachedTunnelBase = null;
+        async function getApiBase() {
+            const host = window.location.hostname;
+            if (!host || host === 'localhost' || host === '127.0.0.1') return '';
+            if (cachedTunnelBase) return cachedTunnelBase;
+            try {
+                const r = await fetch('tunnel-url.json', { cache: 'no-store' });
+                if (r.ok) {
+                    const j = await r.json();
+                    cachedTunnelBase = (j.url || '').replace(/\/+$/, '');
+                }
+            } catch (e) { /* ignore */ }
+            return cachedTunnelBase || '';
+        }
+        function isOnlineEnv() {
+            const host = window.location.hostname;
+            return !!host && host !== 'localhost' && host !== '127.0.0.1';
+        }
+        function getTunnelKey(forcePrompt) {
+            const STORE_KEY = 'macro_tunnel_key';
+            let key = localStorage.getItem(STORE_KEY) || '';
+            if (!key || forcePrompt) {
+                const input = prompt(forcePrompt ? '口令错误，请重新输入隧道访问口令：' : '请输入隧道访问口令（仅保存在本机浏览器）：');
+                if (input === null) return '';
+                key = input.trim();
+                if (key) localStorage.setItem(STORE_KEY, key);
+            }
+            return key;
+        }
+        async function fetchDataFromServer() {
+            if (!isOnlineEnv()) {
+                const resp = await fetch('Data.json', { cache: 'no-store' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                return await resp.json();
+            }
+            const apiBase = await getApiBase();
+            if (!apiBase) throw new Error('未检测到本地隧道地址，请确认电脑隧道已开启');
+            let key = getTunnelKey();
+            for (let attempt = 0; attempt < 2; attempt++) {
+                if (!key) throw new Error('未输入口令');
+                const resp = await fetch(apiBase + '/api/data', {
+                    headers: { 'ngrok-skip-browser-warning': 'true', 'X-Tunnel-Key': key }
+                });
+                if (resp.status === 401) {
+                    localStorage.removeItem('macro_tunnel_key');
+                    key = getTunnelKey(true);
+                    continue;
+                }
+                if (!resp.ok) {
+                    let detail = 'HTTP ' + resp.status;
+                    try { const j = await resp.json(); if (j && j.msg) detail = j.msg; } catch (_) {}
+                    throw new Error(detail);
+                }
+                return await resp.json();
+            }
+            throw new Error('口令错误');
+        }
+
         // 初始化
         document.addEventListener('DOMContentLoaded', () => {
             loadData();
@@ -636,21 +695,18 @@
             });
         });
 
-        // 优先从服务器加载 Data.json（实现数据自动更新），失败则回退到 localStorage
+        // 优先从服务器加载数据（线上走带鉴权的隧道接口 /api/data），失败则回退到 localStorage
         async function loadData() {
             showLoading(true);
             try {
-                const resp = await fetch('Data.json', { cache: 'no-store' });
-                if (resp.ok) {
-                    const data = await resp.json();
-                    console.log('从服务器加载 Data.json，数据长度:', data.length);
-                    localStorage.setItem('macroData', JSON.stringify(data));
-                    localStorage.setItem('macroDataTimestamp', Date.now().toString());
-                    processData(data);
-                    return;
-                }
+                const data = await fetchDataFromServer();
+                console.log('数据加载成功，长度:', data.length);
+                localStorage.setItem('macroData', JSON.stringify(data));
+                localStorage.setItem('macroDataTimestamp', Date.now().toString());
+                processData(data);
+                return;
             } catch (e) {
-                console.log('无法从服务器加载 Data.json，回退到 localStorage:', e.message);
+                console.log('无法加载数据，回退到 localStorage:', e.message);
             }
             loadDataFromLocalStorage();
         }

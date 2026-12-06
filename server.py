@@ -42,6 +42,11 @@ RATE_WINDOW_SEC = 60
 RATE_MAX_CALLS = 5
 _call_times = []
 
+# 数据查看接口的频率限制（比更新接口宽松，避免正常浏览被拦）
+DATA_RATE_WINDOW_SEC = 60
+DATA_RATE_MAX_CALLS = 60
+_data_call_times = []
+
 # ============ 指标组：原始字段 → 百分位字段 → 因子字段 → 因子6m字段 ============
 GROUPS = [
     ("PMI就业", "PMIPMI就业百分位", "PMIPMI就业因子", "PMIPMI就业因子6m"),
@@ -185,6 +190,16 @@ def rate_limited():
     return False
 
 
+def data_rate_limited():
+    """数据查看接口的频率限制：返回 True 表示超限应拒绝。"""
+    now = time.time()
+    _data_call_times[:] = [t for t in _data_call_times if now - t < DATA_RATE_WINDOW_SEC]
+    if len(_data_call_times) >= DATA_RATE_MAX_CALLS:
+        return True
+    _data_call_times.append(now)
+    return False
+
+
 def push_data_if_changed():
     """若 Data.json 有变更则提交并推送到 GitHub，让线上看板同步。"""
     try:
@@ -257,11 +272,42 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        # /api/data：带鉴权的数据读取接口（隧道侧放行，但必须口令正确）
+        if parsed.path == "/api/data":
+            self._handle_get_data()
+            return
         # 公网隧道侧只允许 /api/*，禁止下载源码/数据/列目录
         if is_tunnel_side(self):
             self._send_json(403, {"ok": False, "msg": "forbidden"})
             return
         super().do_GET()
+
+    def _handle_get_data(self):
+        # 鉴权：校验口令头
+        provided = (self.headers.get(KEY_HEADER) or "").strip()
+        if not AUTH_KEY or provided != AUTH_KEY:
+            print(f"[server] /api/data 鉴权失败，来源={self._allowed_origin()} host={self.headers.get('Host')}")
+            self._send_json(401, {"ok": False, "msg": "未授权：口令错误"})
+            return
+        # 频率限制（查看数据更宽松）
+        if data_rate_limited():
+            self._send_json(429, {"ok": False, "msg": "调用过于频繁，请稍后再试"})
+            return
+        try:
+            with open(DATA_PATH, "r", encoding="utf-8") as f:
+                body = f.read()
+            raw = body.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            print(f"[server] /api/data 200 来源={self._allowed_origin()} host={self.headers.get('Host')}")
+        except FileNotFoundError:
+            self._send_json(404, {"ok": False, "msg": "数据文件不存在"})
+        except Exception as e:
+            self._send_json(500, {"ok": False, "msg": f"读取失败：{e}"})
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)

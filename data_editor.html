@@ -648,16 +648,14 @@
         
         // 初始化
         document.addEventListener('DOMContentLoaded', async () => {
-            // 优先从服务器加载最新 Data.json
+            // 优先从服务器加载最新数据（线上走带鉴权的隧道接口 /api/data）
             let dataFromServer = null;
             try {
-                const resp = await fetch('Data.json', { cache: 'no-store' });
-                if (resp.ok) {
-                    dataFromServer = await resp.json();
-                    console.log('从服务器加载 Data.json，数据长度:', dataFromServer.length);
-                }
+                dataFromServer = await fetchDataFromServer();
+                console.log('数据加载成功，长度:', dataFromServer.length);
             } catch (e) {
-                console.log('无法从服务器加载 Data.json，回退到 localStorage:', e.message);
+                console.log('无法加载数据，回退到 localStorage:', e.message);
+                if (isOnlineEnv()) showToast('数据受保护：' + e.message + '。请确认已输入正确口令且电脑隧道在运行', 'error');
             }
 
             const storedData = dataFromServer ? JSON.stringify(dataFromServer) : localStorage.getItem('macroData');
@@ -1325,6 +1323,42 @@
                 if (key) localStorage.setItem(STORE_KEY, key);
             }
             return key;
+        }
+
+        // 是否为线上环境（GitHub Pages）；线上数据需走带鉴权的隧道接口，本地直接读 Data.json
+        function isOnlineEnv() {
+            const host = window.location.hostname;
+            return !!host && host !== 'localhost' && host !== '127.0.0.1';
+        }
+
+        // 加载数据：线上从隧道 /api/data（带口令）取，本地直接读 Data.json
+        async function fetchDataFromServer() {
+            if (!isOnlineEnv()) {
+                const resp = await fetch('Data.json', { cache: 'no-store' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                return await resp.json();
+            }
+            const apiBase = await getApiBase();
+            if (!apiBase) throw new Error('未检测到本地隧道地址，请确认电脑隧道已开启');
+            let key = getTunnelKey();
+            for (let attempt = 0; attempt < 2; attempt++) {
+                if (!key) throw new Error('未输入口令');
+                const resp = await fetch(apiBase + '/api/data', {
+                    headers: { 'ngrok-skip-browser-warning': 'true', 'X-Tunnel-Key': key }
+                });
+                if (resp.status === 401) {
+                    localStorage.removeItem('macro_tunnel_key');
+                    key = getTunnelKey(true);
+                    continue;
+                }
+                if (!resp.ok) {
+                    let detail = 'HTTP ' + resp.status;
+                    try { const j = await resp.json(); if (j && j.msg) detail = j.msg; } catch (_) {}
+                    throw new Error(detail);
+                }
+                return await resp.json();
+            }
+            throw new Error('口令错误');
         }
 
         // 自动更新月度数据：调用本地后端从宏观报告最新表格采集上个月数据

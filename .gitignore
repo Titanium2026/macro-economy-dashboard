@@ -17,6 +17,9 @@ _verify_*.py
 # 历史数据快照（仓库只保留当前 Data.json 作为线上数据源）
 宏观经济数据_*.json
 
+# 数据文件不再入库（方案B：数据改由带鉴权的隧道接口 /api/data 提供）
+Data.json
+
 # Excel 临时锁文件
 ~$*
 
